@@ -65,6 +65,7 @@ export function ProductEditForm({
     packagingIncluded: "Luxury Gift Box & Ribbon",
     description: "",
     imageUrl: "",
+    images: [] as string[],
     active: true,
     inStock: true,
     stock: 50,
@@ -160,6 +161,12 @@ export function ProductEditForm({
         packagingIncluded: product.packagingIncluded || "Luxury Gift Box & Ribbon",
         description: product.description || "",
         imageUrl: product.imageUrl || "",
+        images:
+          Array.isArray(product.images) && product.images.length > 0
+            ? product.images.filter(Boolean)
+            : product.imageUrl
+              ? [product.imageUrl]
+              : [],
         active: product.active !== false,
         inStock: product.inStock,
         stock: product.stock ?? (product.inStock ? 50 : 0),
@@ -189,40 +196,74 @@ export function ProductEditForm({
     }
   }, [product]);
 
-  const handleSelectEditProductMedia = async (file: File) => {
-    const objectUrl = URL.createObjectURL(file);
-    setEditMediaPreviewUrl(objectUrl);
-    setEditMediaKind(file.type.startsWith("video/") ? "VIDEO" : "IMAGE");
+  const handleSelectEditProductMediaFiles = async (files: File[]) => {
+    if (!files.length) return;
     setIsEditUploadingMedia(true);
     setEditUploadProgress(5);
+    const uploadedUrls: string[] = [];
+
     try {
-      const uploaded = await uploadMediaFile(file, "PRODUCT", (pct) =>
-        setEditUploadProgress(pct)
-      );
-      setEditFormData((prev) => ({
-        ...prev,
-        imageUrl: uploaded.url,
-      }));
-      setEditMediaKind(uploaded.kind);
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i]!;
+        const uploaded = await uploadMediaFile(file, "PRODUCT", (pct) => {
+          const overall = Math.round(((i + pct / 100) / files.length) * 100);
+          setEditUploadProgress(overall);
+        });
+        uploadedUrls.push(uploaded.url);
+      }
+
+      setEditFormData((prev) => {
+        const existingClean = prev.images.filter(
+          (url) => url && url !== "/images/gifts/box-luxury.jpg"
+        );
+        const merged = Array.from(new Set([...existingClean, ...uploadedUrls]));
+        return {
+          ...prev,
+          images: merged,
+          imageUrl: merged[0] || "",
+        };
+      });
+      if (uploadedUrls[0]) {
+        setEditMediaPreviewUrl(uploadedUrls[0]);
+        setEditMediaKind(isVideoMediaUrl(uploadedUrls[0]) ? "VIDEO" : "IMAGE");
+      }
       toast.success(
-        uploaded.kind === "VIDEO"
-          ? "Product video uploaded"
-          : "Product image uploaded"
+        uploadedUrls.length === 1
+          ? "Product media uploaded"
+          : `${uploadedUrls.length} media files uploaded`
       );
     } catch (err) {
-      setEditMediaPreviewUrl(product?.imageUrl || "");
       toast.error(
         err instanceof Error ? err.message : "Could not upload product media"
       );
     } finally {
       setIsEditUploadingMedia(false);
+      setEditUploadProgress(0);
     }
   };
 
-  const handleRemoveEditProductMedia = () => {
-    setEditMediaPreviewUrl("");
-    setEditFormData((prev) => ({ ...prev, imageUrl: "" }));
-    setEditUploadProgress(0);
+  const handleRemoveEditMediaAt = (index: number) => {
+    setEditFormData((prev) => {
+      const nextImages = prev.images.filter((_, i) => i !== index);
+      return {
+        ...prev,
+        images: nextImages,
+        imageUrl: nextImages[0] || "",
+      };
+    });
+  };
+
+  const handleSetPrimaryEditMedia = (index: number) => {
+    setEditFormData((prev) => {
+      const target = prev.images[index];
+      if (!target) return prev;
+      const nextImages = [target, ...prev.images.filter((_, i) => i !== index)];
+      return {
+        ...prev,
+        images: nextImages,
+        imageUrl: target,
+      };
+    });
   };
 
   const handleAddEditComboItem = () => {
@@ -452,7 +493,16 @@ export function ProductEditForm({
               ? Math.round(costPriceNum * 100)
               : null,
           priceOverridden: editFormData.priceOverridden,
-          imageUrl: editFormData.imageUrl.trim() || undefined,
+          imageUrl:
+            editFormData.images[0] ||
+            editFormData.imageUrl.trim() ||
+            undefined,
+          images:
+            editFormData.images.length > 0
+              ? editFormData.images
+              : editFormData.imageUrl.trim()
+                ? [editFormData.imageUrl.trim()]
+                : undefined,
           active: editFormData.active,
           inStock: editFormData.inStock,
           stock: editFormData.inStock ? editFormData.stock : 0,
@@ -867,33 +917,93 @@ export function ProductEditForm({
           )}
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-3">
+          {editFormData.images.length > 0 && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {editFormData.images.map((url, idx) => {
+                const isVideo = isVideoMediaUrl(url);
+                return (
+                  <div
+                    key={`${url}-${idx}`}
+                    className="group relative overflow-hidden rounded-lg border border-border bg-muted/30"
+                  >
+                    <div className="aspect-square w-full overflow-hidden bg-muted">
+                      {isVideo ? (
+                        <video
+                          src={url}
+                          className="h-full w-full object-cover"
+                          muted
+                        />
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={url}
+                          alt={`Product media ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-1 bg-card px-2 py-1 text-[10px]">
+                      {idx === 0 ? (
+                        <span className="font-semibold text-primary">
+                          Primary
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleSetPrimaryEditMedia(idx)}
+                          className="font-medium text-muted-foreground hover:text-primary"
+                        >
+                          Set Primary
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        aria-label={`Remove media ${idx + 1}`}
+                        onClick={() => handleRemoveEditMediaAt(idx)}
+                        className="text-destructive hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           <FileDropzone
             allowVideo={true}
-            previewUrl={editMediaPreviewUrl || editFormData.imageUrl || undefined}
-            previewKind={editMediaKind}
-            label="Upload or replace product image / video"
+            multiple={true}
+            maxFiles={10}
+            label="Upload product images or videos (select up to 10 at once)"
             isUploading={isEditUploadingMedia}
             uploadProgress={editUploadProgress}
-            onSelectFile={handleSelectEditProductMedia}
-            onRemove={handleRemoveEditProductMedia}
+            onSelectFiles={handleSelectEditProductMediaFiles}
           />
 
           <div className="space-y-1 pt-1">
             <label className="text-[11px] font-medium text-muted-foreground">
-              Or paste custom image/media URL directly:
+              Or add image/media URL directly:
             </label>
-            <Input
-              value={editFormData.imageUrl}
-              onChange={(e) => {
-                const val = e.target.value;
-                setEditFormData((prev) => ({ ...prev, imageUrl: val }));
-                setEditMediaPreviewUrl(val);
-                setEditMediaKind(isVideoMediaUrl(val) ? "VIDEO" : "IMAGE");
-              }}
-              placeholder="https://cdn.givvly.store/products/box.jpg"
-              className="font-mono text-xs"
-            />
+            <div className="flex gap-2">
+              <Input
+                value={editFormData.imageUrl}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setEditFormData((prev) => {
+                    const nextImages = val.trim()
+                      ? [val.trim(), ...prev.images.slice(1)]
+                      : prev.images.slice(1);
+                    return { ...prev, imageUrl: val, images: nextImages };
+                  });
+                  setEditMediaPreviewUrl(val);
+                  setEditMediaKind(isVideoMediaUrl(val) ? "VIDEO" : "IMAGE");
+                }}
+                placeholder="https://cdn.givvly.store/products/box.jpg"
+                className="font-mono text-xs"
+              />
+            </div>
           </div>
         </div>
       </div>

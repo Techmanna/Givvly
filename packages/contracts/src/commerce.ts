@@ -184,6 +184,7 @@ export type CatalogProduct = {
   ageGroup?: string;
   mainCategories?: string[];
   imageUrl?: string;
+  images?: string[];
   vendorName: string;
   inStock: boolean;
   rating: number;

@@ -42,12 +42,11 @@ export class CatalogService {
       ? [product.images]
       : [];
 
-    const firstImage =
-      imagesArray.length > 0
-        ? typeof imagesArray[0] === "string"
-          ? imagesArray[0]
-          : imagesArray[0]?.url
-        : undefined;
+    const normalizedImages = imagesArray
+      .map((item: any) => (typeof item === "string" ? item : item?.url))
+      .filter((url: unknown): url is string => typeof url === "string" && url.trim().length > 0);
+
+    const firstImage = normalizedImages[0];
 
     const isCombo =
       Boolean(
@@ -157,6 +156,7 @@ export class CatalogService {
       mainCategories,
       gender,
       imageUrl: firstImage,
+      images: normalizedImages,
       vendorName: product.vendor?.name ?? "Givvly Curated",
       inStock: product.stock === null || product.stock > 0,
       rating: product.ratingAvg ?? 5.0,

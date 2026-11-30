@@ -28,12 +28,15 @@ export type FileDropzoneProps = {
   maxSizeBytes?: number;
   maxVideoSizeBytes?: number;
   allowVideo?: boolean;
+  multiple?: boolean;
+  maxFiles?: number;
   previewUrl?: string;
   previewKind?: "IMAGE" | "VIDEO";
   label?: string;
   isUploading?: boolean;
   uploadProgress?: number;
-  onSelectFile: (file: File) => void;
+  onSelectFile?: (file: File) => void;
+  onSelectFiles?: (files: File[]) => void;
   onRemove?: () => void;
   helperText?: string;
   className?: string;
@@ -43,12 +46,15 @@ export function FileDropzone({
   maxSizeBytes = 10 * 1024 * 1024,
   maxVideoSizeBytes = 50 * 1024 * 1024,
   allowVideo = true,
+  multiple = false,
+  maxFiles,
   previewUrl,
   previewKind,
   label,
   isUploading = false,
   uploadProgress = 0,
   onSelectFile,
+  onSelectFiles,
   onRemove,
   helperText,
   className,
@@ -98,17 +104,25 @@ export function FileDropzone({
         return;
       }
 
-      const file = acceptedFiles[0];
-      if (!file) return;
+      if (!acceptedFiles.length) return;
 
+      const filesToValidate = multiple ? acceptedFiles : [acceptedFiles[0]!];
+      const validFiles: File[] = [];
       try {
-        await validateClientMediaFile(file, {
-          allowVideo,
-          maxImageBytes: maxSizeBytes,
-          maxVideoBytes: maxVideoSizeBytes,
-        });
-        setSelectedMime(file.type);
-        onSelectFile(file);
+        for (const file of filesToValidate) {
+          await validateClientMediaFile(file, {
+            allowVideo,
+            maxImageBytes: maxSizeBytes,
+            maxVideoBytes: maxVideoSizeBytes,
+          });
+          validFiles.push(file);
+        }
+        setSelectedMime(validFiles[0]!.type);
+        if (onSelectFiles) {
+          onSelectFiles(validFiles);
+        } else if (onSelectFile && validFiles[0]) {
+          onSelectFile(validFiles[0]);
+        }
       } catch (err) {
         setRejectionMessage(
           err instanceof Error ? err.message : "Invalid media file selected."
@@ -120,7 +134,9 @@ export function FileDropzone({
       effectiveMaxDropzoneSize,
       maxSizeBytes,
       maxVideoSizeBytes,
+      multiple,
       onSelectFile,
+      onSelectFiles,
     ]
   );
 
@@ -136,7 +152,8 @@ export function FileDropzone({
     onDrop,
     accept: acceptMap,
     maxSize: effectiveMaxDropzoneSize,
-    maxFiles: 1,
+    multiple,
+    maxFiles: maxFiles ?? (multiple ? 10 : 1),
     disabled: isUploading,
   });
 

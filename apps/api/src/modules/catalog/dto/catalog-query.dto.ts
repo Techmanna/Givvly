@@ -127,6 +127,9 @@ export class CatalogProductResponseDto {
   @ApiPropertyOptional({ example: "https://cdn.givvly.store/uploads/products/candle.jpg" })
   imageUrl?: string;
 
+  @ApiPropertyOptional({ example: ["https://cdn.givvly.store/uploads/products/candle.jpg"] })
+  images?: string[];
+
   @ApiProperty({ example: "Givvly Curated" })
   vendorName: string;
 
