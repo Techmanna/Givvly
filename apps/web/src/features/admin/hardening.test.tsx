@@ -87,16 +87,14 @@ describe("Step 8 Hardening, Account, Admin & SEO", () => {
     });
   });
 
-  it("generates compliant robots.txt and sitemap.xml metadata", () => {
+  it("generates compliant robots.txt and sitemap.xml metadata", async () => {
     const robotsConfig = robots();
     expect(robotsConfig.sitemap).toContain("/sitemap.xml");
 
-    const entries = sitemap();
+    const entries = await sitemap();
     expect(entries.some((e) => e.url.endsWith("/gifts"))).toBe(true);
     expect(entries.some((e) => e.url.endsWith("/celebrations"))).toBe(true);
-    expect(
-      entries.some((e) => e.url.endsWith("/e/adaobi-and-chidi-2026"))
-    ).toBe(true);
+    expect(entries.some((e) => e.url.endsWith("/help"))).toBe(true);
   });
 
   it("renders LiveCelebrationsDirectory with weddings, birthdays, send-forths, naming ceremonies, and graduations", async () => {

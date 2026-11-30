@@ -1,6 +1,10 @@
 import type { MetadataRoute } from "next";
+import { api } from "@/lib/api-client";
+import type { CatalogProduct, EventSummary } from "@givvly/contracts";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 300; // Refresh dynamic product & celebration URLs every 5 minutes
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = (
     process.env.NEXT_PUBLIC_APP_URL ??
     process.env.NEXT_PUBLIC_SITE_URL ??
@@ -9,7 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const now = new Date();
 
-  return [
+  const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${siteUrl}/`,
       lastModified: now,
@@ -58,43 +62,50 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.3,
     },
-    // Curated Anchor Celebrations
-    {
-      url: `${siteUrl}/e/adaobi-and-chidi-2026`,
-      lastModified: now,
-      changeFrequency: "hourly",
-      priority: 0.85,
-    },
-    {
-      url: `${siteUrl}/e/tunde-golden-40th-lagos`,
-      lastModified: now,
-      changeFrequency: "hourly",
-      priority: 0.8,
-    },
-    {
-      url: `${siteUrl}/e/prof-nwosu-send-forth`,
-      lastModified: now,
-      changeFrequency: "hourly",
-      priority: 0.8,
-    },
-    // Curated Catalog Highlights
-    {
-      url: `${siteUrl}/gifts/lagos-champagne-celebration-hamper`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.75,
-    },
-    {
-      url: `${siteUrl}/gifts/smeg-retro-kettle-toaster-duo`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.75,
-    },
-    {
-      url: `${siteUrl}/gifts/oriire-handwoven-aso-oke-throw`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.75,
-    },
   ];
+
+  let products: CatalogProduct[] = [];
+  let events: EventSummary[] = [];
+
+  try {
+    const [prodRes, evtRes] = await Promise.allSettled([
+      api<CatalogProduct[]>("/catalog/products?limit=200", {
+        next: { revalidate: 300 },
+      }),
+      api<EventSummary[] | { events?: EventSummary[] }>(
+        "/public/events?limit=100",
+        { next: { revalidate: 300 } }
+      ),
+    ]);
+
+    if (prodRes.status === "fulfilled" && Array.isArray(prodRes.value)) {
+      products = prodRes.value;
+    }
+    if (evtRes.status === "fulfilled") {
+      const val = evtRes.value;
+      events = Array.isArray(val) ? val : (val?.events ?? []);
+    }
+  } catch {
+    // Fall back to static routes if API is unreachable during build
+  }
+
+  const productRoutes: MetadataRoute.Sitemap = products
+    .filter((p) => Boolean(p?.slug))
+    .map((p) => ({
+      url: `${siteUrl}/gifts/${encodeURIComponent(p.slug)}`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    }));
+
+  const eventRoutes: MetadataRoute.Sitemap = events
+    .filter((e) => Boolean(e?.slug))
+    .map((e) => ({
+      url: `${siteUrl}/e/${encodeURIComponent(e.slug)}`,
+      lastModified: now,
+      changeFrequency: "hourly",
+      priority: 0.8,
+    }));
+
+  return [...staticRoutes, ...productRoutes, ...eventRoutes];
 }

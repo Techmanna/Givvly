@@ -28,8 +28,8 @@ describe("SEO & AEO Architecture", () => {
     expect(aiRule).toBeDefined();
   });
 
-  it("generates standard sitemap.xml with marketing, celebration, and gift entries", () => {
-    const entries = sitemap();
+  it("generates standard sitemap.xml with marketing, celebration, and gift entries", async () => {
+    const entries = await sitemap();
     expect(Array.isArray(entries)).toBe(true);
 
     const urls = entries.map((e) => e.url);
@@ -39,7 +39,6 @@ describe("SEO & AEO Architecture", () => {
     expect(urls.some((u) => u.endsWith("/help"))).toBe(true);
     expect(urls.some((u) => u.endsWith("/privacy"))).toBe(true);
     expect(urls.some((u) => u.endsWith("/terms"))).toBe(true);
-    expect(urls.some((u) => u.includes("/e/adaobi-and-chidi-2026"))).toBe(true);
   });
 
   it("provides comprehensive root metadata with OpenGraph, Twitter card, and full favicon suite", () => {
