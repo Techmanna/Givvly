@@ -502,7 +502,7 @@ model Vendor {
   pricingMode      String         @default("PUBLIC_MARKUP")
   markupBps        Int            @default(1500)
   discountBps      Int            @default(0)
-  roundingStepKobo Int            @default(50000)
+  roundingStepKobo Int            @default(5000)
   pricingTiers     Json?
   createdAt        DateTime       @default(now())
   members          VendorMember[]

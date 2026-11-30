@@ -2693,7 +2693,7 @@ export class AdminService {
       discountBps: typeof v.discountBps === "number" ? v.discountBps : 0,
       commissionBps: typeof v.commissionBps === "number" ? v.commissionBps : 0,
       roundingStepKobo:
-        typeof v.roundingStepKobo === "number" ? v.roundingStepKobo : 50_000,
+        typeof v.roundingStepKobo === "number" ? v.roundingStepKobo : 5_000,
       pricingTiers: Array.isArray(v.pricingTiers)
         ? (v.pricingTiers as VendorPricingTier[])
         : null,
@@ -2742,7 +2742,7 @@ export class AdminService {
         markupBps: dto.markupBps ?? 1500,
         discountBps: dto.discountBps ?? 0,
         commissionBps: dto.commissionBps ?? 0,
-        roundingStepKobo: dto.roundingStepKobo ?? 50_000,
+        roundingStepKobo: dto.roundingStepKobo ?? 5_000,
         pricingTiers: dto.pricingTiers ?? undefined,
       },
     });

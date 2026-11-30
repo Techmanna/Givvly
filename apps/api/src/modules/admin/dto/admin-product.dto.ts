@@ -419,7 +419,7 @@ export const createAdminVendorSchema = z.object({
     .min(0)
     .max(1_000_000)
     .optional()
-    .default(50_000),
+    .default(5_000),
   pricingTiers: z.array(vendorPricingTierSchema).nullable().optional(),
 });
 

@@ -34,7 +34,12 @@ export interface VendorPricingRule {
 function roundUpToStepKobo(amountKobo: number, stepKobo: number): number {
   if (amountKobo <= 0) return 0;
   if (!stepKobo || stepKobo <= 0) return Math.round(amountKobo);
-  return Math.ceil(amountKobo / stepKobo) * stepKobo;
+  const rounded = Math.ceil(amountKobo / stepKobo) * stepKobo;
+  // Precise anchoring: for ₦50 steps, avoid flat ₦500 / ₦1,000 endings
+  if (stepKobo === 5_000 && rounded % 50_000 === 0) {
+    return rounded + 5_000;
+  }
+  return rounded;
 }
 
 function resolveTieredMarkupBps(
@@ -67,7 +72,7 @@ export function calculateVendorSellingPrice(
   const pricingMode: VendorPricingMode = rule?.pricingMode ?? "PUBLIC_MARKUP";
   const markupBps = rule?.markupBps ?? 1500;
   const discountBps = rule?.discountBps ?? 0;
-  const roundingStepKobo = rule?.roundingStepKobo ?? 50_000;
+  const roundingStepKobo = rule?.roundingStepKobo ?? 5_000;
 
   if (costPriceKobo <= 0) {
     return { sellingPriceKobo: 0, appliedMarkupBps: 0 };

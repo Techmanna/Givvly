@@ -185,7 +185,7 @@ async function main() {
           markupBps: 1500,
           discountBps: 0,
           commissionBps: 0,
-          roundingStepKobo: 50_000,
+          roundingStepKobo: 5_000,
           pricingTiers: DEFAULT_PUBLIC_MARKUP_TIERS as any,
         },
       });
@@ -197,7 +197,7 @@ async function main() {
       markupBps: vendor?.markupBps ?? 1500,
       discountBps: vendor?.discountBps ?? 0,
       commissionBps: vendor?.commissionBps ?? 0,
-      roundingStepKobo: vendor?.roundingStepKobo ?? 50_000,
+      roundingStepKobo: vendor?.roundingStepKobo ?? 5_000,
       pricingTiers: Array.isArray(vendor?.pricingTiers)
         ? (vendor.pricingTiers as VendorPricingTier[])
         : DEFAULT_PUBLIC_MARKUP_TIERS,

@@ -27,7 +27,7 @@ export const vendorPricingRuleSchema = z.object({
   markupBps: z.number().int().min(0).max(20000).default(1500),
   discountBps: z.number().int().min(0).max(9500).default(0),
   commissionBps: z.number().int().min(0).max(9500).default(0),
-  roundingStepKobo: z.number().int().min(0).max(1_000_000).default(50_000),
+  roundingStepKobo: z.number().int().min(0).max(1_000_000).default(5_000),
   pricingTiers: z.array(vendorPricingTierSchema).nullable().optional(),
 });
 
@@ -133,12 +133,18 @@ export function estimatePaystackFeeKobo(amountKobo: number): number {
 }
 
 /**
- * Round a kobo amount up to the nearest step (e.g. ₦500 = 50_000 kobo).
+ * Round a kobo amount up to the nearest step (e.g. ₦50 = 5_000 kobo).
+ * When step is ₦50 (5_000 kobo), applies "precise anchoring": avoids flat
+ * ₦500 / ₦1,000 endings by nudging +₦50 so prices look calculated rather than round.
  */
 export function roundUpToStepKobo(amountKobo: number, stepKobo: number): number {
   if (amountKobo <= 0) return 0;
   if (!stepKobo || stepKobo <= 0) return Math.round(amountKobo);
-  return Math.ceil(amountKobo / stepKobo) * stepKobo;
+  const rounded = Math.ceil(amountKobo / stepKobo) * stepKobo;
+  if (stepKobo === 5_000 && rounded % 50_000 === 0) {
+    return rounded + 5_000;
+  }
+  return rounded;
 }
 
 /**
@@ -180,7 +186,7 @@ export function calculateVendorSellingPrice(
   const markupBps = rule?.markupBps ?? 1500;
   const discountBps = rule?.discountBps ?? 0;
   const commissionBps = rule?.commissionBps ?? 0;
-  const roundingStepKobo = rule?.roundingStepKobo ?? 50_000;
+  const roundingStepKobo = rule?.roundingStepKobo ?? 5_000;
 
   if (costPriceKobo <= 0) {
     return {

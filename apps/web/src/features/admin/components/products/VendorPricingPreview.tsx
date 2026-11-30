@@ -59,7 +59,7 @@ export function VendorPricingPreview({
             markupBps: vendor.markupBps ?? 1500,
             discountBps: vendor.discountBps ?? 0,
             commissionBps: vendor.commissionBps ?? 0,
-            roundingStepKobo: vendor.roundingStepKobo ?? 50_000,
+            roundingStepKobo: vendor.roundingStepKobo ?? 5_000,
             pricingTiers: vendor.pricingTiers ?? null,
           },
           gatewayId

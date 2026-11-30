@@ -96,7 +96,7 @@ export function VendorManagementView() {
   const [markupPct, setMarkupPct] = useState("15");
   const [discountPct, setDiscountPct] = useState("10");
   const [commissionPct, setCommissionPct] = useState("15");
-  const [roundingStepNaira, setRoundingStepNaira] = useState("500");
+  const [roundingStepNaira, setRoundingStepNaira] = useState("50");
   const [pricingTiers, setPricingTiers] = useState<VendorPricingTier[]>(
     DEFAULT_PUBLIC_MARKUP_TIERS
   );
@@ -112,7 +112,7 @@ export function VendorManagementView() {
     setMarkupPct("15");
     setDiscountPct("10");
     setCommissionPct("15");
-    setRoundingStepNaira("500");
+    setRoundingStepNaira("50");
     setPricingTiers(DEFAULT_PUBLIC_MARKUP_TIERS);
     setIsDialogOpen(true);
   };
@@ -128,7 +128,7 @@ export function VendorManagementView() {
     setMarkupPct(String(((vendor.markupBps ?? 1500) / 100).toFixed(1).replace(/\.0$/, "")));
     setDiscountPct(String(((vendor.discountBps ?? 0) / 100).toFixed(1).replace(/\.0$/, "")));
     setCommissionPct(String(((vendor.commissionBps ?? 0) / 100).toFixed(1).replace(/\.0$/, "")));
-    setRoundingStepNaira(String(Math.round((vendor.roundingStepKobo ?? 50_000) / 100)));
+    setRoundingStepNaira(String(Math.round((vendor.roundingStepKobo ?? 5_000) / 100)));
     setPricingTiers(
       vendor.pricingTiers && vendor.pricingTiers.length > 0
         ? vendor.pricingTiers
@@ -157,7 +157,7 @@ export function VendorManagementView() {
       roundingStepKobo:
         !isNaN(roundingNairaNum) && roundingNairaNum >= 0
           ? roundingNairaNum * 100
-          : 50_000,
+          : 5_000,
       pricingTiers:
         pricingMode === "PUBLIC_MARKUP" ? pricingTiers : null,
     };
@@ -479,6 +479,9 @@ export function VendorManagementView() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="50" className="text-xs">
+                        Precise Anchoring (₦50 steps, non-round — Recommended)
+                      </SelectItem>
                       <SelectItem value="0" className="text-xs">
                         Exact (No rounding)
                       </SelectItem>
@@ -486,7 +489,7 @@ export function VendorManagementView() {
                         Round up to ₦100
                       </SelectItem>
                       <SelectItem value="500" className="text-xs">
-                        Round up to ₦500 (Recommended)
+                        Round up to ₦500
                       </SelectItem>
                       <SelectItem value="1000" className="text-xs">
                         Round up to ₦1,000
