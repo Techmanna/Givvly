@@ -862,6 +862,16 @@ export function BagCheckoutForm() {
 
                 {paymentMethod === "wallet" && user && (
                   <div className="mt-4 rounded-xl border border-border/80 bg-muted/40 p-3.5 space-y-2">
+                    {walletSummary &&
+                      walletSummary.availableBalanceKobo < grandTotalKobo && (
+                        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-700">
+                          Your wallet balance (
+                          {formatNaira(walletSummary.availableBalanceKobo)}) is below the total.{" "}
+                          <a href="/wallet" className="font-semibold underline">
+                            Add money to Wallet →
+                          </a>
+                        </p>
+                      )}
                     <Label htmlFor="walletPin" className="text-xs font-semibold">
                       4-Digit Wallet Transaction PIN
                     </Label>

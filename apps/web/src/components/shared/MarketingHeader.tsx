@@ -36,6 +36,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { NotificationBell } from "@/features/notifications";
+import { WalletBalancePill } from "@/features/wallet";
 import { logoutUser } from "@/features/auth/api";
 import { useAuthStore } from "@/stores/auth-store";
 import { cn } from "@/lib/cn";
@@ -151,10 +152,12 @@ export function MarketingHeader({ initialUser }: MarketingHeaderProps) {
         </nav>
 
         {/* Actions Section */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           <BagButton />
           {isAuthed ? (
             <>
+              <WalletBalancePill />
+
               {/* Dashboard Shortcut */}
               <Button
                 asChild
@@ -186,13 +189,13 @@ export function MarketingHeader({ initialUser }: MarketingHeaderProps) {
               {/* Notification Bell */}
               <NotificationBell />
 
-              {/* User Profile Dropdown */}
+              {/* User Profile Dropdown (hidden on xs mobile since mobile drawer has account card) */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-9 gap-1.5 sm:gap-2 px-1.5 sm:px-2 hover:bg-muted/70 rounded-full border border-border/60"
+                    className="hidden sm:inline-flex h-9 gap-1.5 sm:gap-2 px-1.5 sm:px-2 hover:bg-muted/70 rounded-full border border-border/60"
                     aria-label="User menu"
                   >
                     <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">

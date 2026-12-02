@@ -1508,7 +1508,18 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
                 </div>
 
                 {paymentMethod === "wallet" && (
-                  <div className="pt-1">
+                  <div className="space-y-2 pt-1">
+                    {walletSummary.availableBalanceKobo < totalKobo && (
+                      <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-700">
+                        Your wallet balance ({formatNaira(walletSummary.availableBalanceKobo)}) is below the total.{" "}
+                        <a
+                          href="/wallet"
+                          className="font-semibold underline"
+                        >
+                          Add money to Wallet →
+                        </a>
+                      </p>
+                    )}
                     {walletSummary.security.hasPin ? (
                       <>
                         <label className="mb-1 block text-[11px] font-medium text-ink">
@@ -1529,13 +1540,13 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
                         />
                       </>
                     ) : (
-                      <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px]text-amber-700">
+                      <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-700">
                         You have not set a 4-digit Wallet PIN yet. Visit{" "}
                         <a
-                          href="/account/payout"
+                          href="/wallet"
                           className="font-semibold underline"
                         >
-                          Wallet &amp; Payouts
+                          Givvly Wallet
                         </a>{" "}
                         to configure your PIN before paying with your wallet.
                       </p>

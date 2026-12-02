@@ -17,6 +17,7 @@ import {
   Sparkles,
   User as UserIcon,
   ChevronDown,
+  Phone,
 } from "lucide-react";
 import type { User } from "@givvly/contracts";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { NotificationBell } from "@/features/notifications";
+import { WalletBalancePill } from "@/features/wallet";
 import { logoutUser } from "@/features/auth/api";
 import { useAuthStore } from "@/stores/auth-store";
 import { cn } from "@/lib/cn";
@@ -81,6 +83,7 @@ export function UserAppHeader({ user: initialUser }: UserAppHeaderProps) {
     { href: "/events/new", label: "Create Event", icon: CalendarPlus },
     { href: "/gifts", label: "Gift Atelier", icon: Gift },
     { href: "/curate-box", label: "Curate Your Box", icon: Package },
+    { href: "/checkout/airtime", label: "Airtime & Data", icon: Phone },
     { href: "/orders", label: "My Orders", icon: Package },
     { href: "/account/payout", label: "Bank & Payouts", icon: CreditCard },
   ];
@@ -109,17 +112,17 @@ export function UserAppHeader({ user: initialUser }: UserAppHeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-card/90 backdrop-blur-md transition-all">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 gap-3">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 gap-2">
         {/* Brand Logo & Celebrations Tag */}
-        <div className="flex items-center gap-2.5 sm:gap-6">
-          <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
+          <div className="flex shrink-0 items-center gap-2">
             <BrandLogo href="/dashboard" showTagline={false} />
           </div>
 
-          {/* Desktop Navigation (lg+ to avoid tablet cramping) */}
+          {/* Desktop Navigation (xl+ to prevent wrapping when Wallet & Bag pills are shown) */}
           <nav
             aria-label="Main application navigation"
-            className="hidden lg:flex items-center gap-1 text-sm font-medium"
+            className="hidden xl:flex items-center gap-1 text-sm font-medium"
           >
             {navLinks.map((item) => {
               const isActive =
@@ -132,13 +135,13 @@ export function UserAppHeader({ user: initialUser }: UserAppHeaderProps) {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-all duration-200",
+                    "flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all duration-200",
                     isActive
                       ? "bg-primary/10 text-primary font-semibold shadow-2xs"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   )}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
                   <span>{item.label}</span>
                 </Link>
               );
@@ -147,7 +150,7 @@ export function UserAppHeader({ user: initialUser }: UserAppHeaderProps) {
         </div>
 
         {/* Right Section: Admin, Notifications, User Profile, Mobile Trigger */}
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           {/* Admin shortcut button if user is ADMIN */}
           {user?.role === "ADMIN" ? (
             <Button
@@ -164,19 +167,22 @@ export function UserAppHeader({ user: initialUser }: UserAppHeaderProps) {
             </Button>
           ) : null}
 
+          {/* Live Wallet Balance Pill */}
+          <WalletBalancePill />
+
           {/* Shopping Bag button */}
           <BagButton />
 
           {/* Notification bell */}
           <NotificationBell />
 
-          {/* User Profile Dropdown */}
+          {/* User Profile Dropdown (hidden on xs mobile since mobile drawer has account card) */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-9 gap-1.5 sm:gap-2 px-1.5 sm:px-2 hover:bg-muted/70 rounded-full border border-border/60"
+                className="hidden sm:inline-flex h-9 gap-1.5 sm:gap-2 px-1.5 sm:px-2 hover:bg-muted/70 rounded-full border border-border/60"
                 aria-label="User account menu"
               >
                 <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">
@@ -246,7 +252,7 @@ export function UserAppHeader({ user: initialUser }: UserAppHeaderProps) {
               <Button
                 variant="ghost"
                 size="icon"
-                className="lg:hidden text-muted-foreground hover:text-foreground"
+                className="xl:hidden text-muted-foreground hover:text-foreground"
                 aria-label="Open mobile navigation"
               >
                 <Menu className="h-5 w-5" />
@@ -348,6 +354,14 @@ export function UserAppHeader({ user: initialUser }: UserAppHeaderProps) {
                   >
                     <UserIcon className="h-4 w-4" />
                     <span>My Profile</span>
+                  </Link>
+                  <Link
+                    href="/wallet"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-primary hover:bg-primary/10"
+                  >
+                    <CreditCard className="h-4 w-4" />
+                    <span>Givvly Wallet</span>
                   </Link>
                   <Link
                     href="/account/security"
