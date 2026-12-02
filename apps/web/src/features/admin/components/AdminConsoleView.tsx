@@ -43,6 +43,7 @@ import { LedgerManagementView } from "./LedgerManagementView";
 import { FinancePnlView } from "./FinancePnlView";
 import { VendorManagementView } from "./VendorManagementView";
 import { AuditLogsView } from "./AuditLogsView";
+import { useAdminPermissions } from "../permissions";
 
 export type AdminSection =
   | "overview"
@@ -84,14 +85,29 @@ const NAV_ITEMS: Array<{ key: AdminSection; label: string; href: string }> = [
 export function AdminConsoleView({
   section = "overview",
 }: AdminConsoleViewProps) {
-  const moderationQuery = useAdminModerationQueue();
-  const eventsQuery = useAdminEvents();
-  const paymentsQuery = useAdminPayments();
-  const payoutsQuery = useAdminPayouts();
-  const ordersQuery = useAdminOrders();
-  const vendorsQuery = useAdminVendors();
-  const disputesQuery = useAdminDisputes();
-  const usersQuery = useAdminUsers();
+  const { can } = useAdminPermissions();
+  const canReadModeration = can("moderation:read");
+  const canReadEvents = can("events:read");
+  const canReadPayments = can("payments:read");
+  const canReadOrders = can("orders:read");
+  const canReadDisputes = can("disputes:read");
+  const canWriteDisputes = can("disputes:write");
+
+  const moderationQuery = useAdminModerationQueue({
+    enabled: canReadModeration && (section === "overview" || section === "moderation"),
+  });
+  const eventsQuery = useAdminEvents({
+    enabled: canReadEvents && section === "overview",
+  });
+  const paymentsQuery = useAdminPayments({
+    enabled: canReadPayments && section === "overview",
+  });
+  const ordersQuery = useAdminOrders({
+    enabled: canReadOrders && section === "overview",
+  });
+  const disputesQuery = useAdminDisputes({
+    enabled: canReadDisputes && (section === "overview" || section === "disputes"),
+  });
   const resolveDisputeMutation = useResolveAdminDispute();
 
   const [disputesPage, setDisputesPage] = useState(1);
@@ -156,164 +172,176 @@ export function AdminConsoleView({
         <div className="space-y-6">
           {/* Top KPI Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card className="border border-primary/20 bg-card/80 backdrop-blur-sm shadow-soft">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Total Inflow
-                  </span>
-                  <span className="rounded-xl bg-primary/10 p-2 text-primary">
-                    <TrendingUp className="h-4 w-4" />
-                  </span>
-                </div>
-                <div className="mt-2 font-heading text-2xl font-bold text-foreground">
-                  <Money amountKobo={totalPaymentsKobo} />
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Across weddings, birthdays & gifts
-                </p>
-              </CardContent>
-            </Card>
+            {canReadPayments && (
+              <Card className="border border-primary/20 bg-card/80 backdrop-blur-sm shadow-soft">
+                <CardContent className="p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Total Inflow
+                    </span>
+                    <span className="rounded-xl bg-primary/10 p-2 text-primary">
+                      <TrendingUp className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <div className="mt-2 font-heading text-2xl font-bold text-foreground">
+                    <Money amountKobo={totalPaymentsKobo} />
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Across weddings, birthdays & gifts
+                  </p>
+                </CardContent>
+              </Card>
+            )}
 
-            <Card className="border border-amber-500/20 bg-card/80 backdrop-blur-sm shadow-soft">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Ready to Dispatch
-                  </span>
-                  <span className="rounded-xl bg-amber-500/10 p-2 text-amber-600">
-                    <ShoppingBag className="h-4 w-4" />
-                  </span>
-                </div>
-                <div className="mt-2 font-heading text-2xl font-bold text-foreground">
-                  {pendingOrders}
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Gift packages waiting for delivery
-                </p>
-              </CardContent>
-            </Card>
+            {canReadOrders && (
+              <Card className="border border-amber-500/20 bg-card/80 backdrop-blur-sm shadow-soft">
+                <CardContent className="p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Ready to Dispatch
+                    </span>
+                    <span className="rounded-xl bg-amber-500/10 p-2 text-amber-600">
+                      <ShoppingBag className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <div className="mt-2 font-heading text-2xl font-bold text-foreground">
+                    {pendingOrders}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Gift packages waiting for delivery
+                  </p>
+                </CardContent>
+              </Card>
+            )}
 
-            <Card className="border border-rose-500/20 bg-card/80 backdrop-blur-sm shadow-soft">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Content Moderation
-                  </span>
-                  <span className="rounded-xl bg-rose-500/10 p-2 text-rose-600">
-                    <Shield className="h-4 w-4" />
-                  </span>
-                </div>
-                <div className="mt-2 font-heading text-2xl font-bold text-foreground">
-                  {moderationCount}
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Flagged Wall of Love wishes
-                </p>
-              </CardContent>
-            </Card>
+            {canReadModeration && (
+              <Card className="border border-rose-500/20 bg-card/80 backdrop-blur-sm shadow-soft">
+                <CardContent className="p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Content Moderation
+                    </span>
+                    <span className="rounded-xl bg-rose-500/10 p-2 text-rose-600">
+                      <Shield className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <div className="mt-2 font-heading text-2xl font-bold text-foreground">
+                    {moderationCount}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Flagged Wall of Love wishes
+                  </p>
+                </CardContent>
+              </Card>
+            )}
 
-            <Card className="border border-emerald-500/20 bg-card/80 backdrop-blur-sm shadow-soft">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Active Celebrations
-                  </span>
-                  <span className="rounded-xl bg-emerald-500/10 p-2 text-emerald-600">
-                  </span>
-                </div>
-                <div className="mt-2 font-heading text-2xl font-bold text-foreground">
-                  {(eventsQuery.data ?? []).length}
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Live Nigerian events on platform
-                </p>
-              </CardContent>
-            </Card>
+            {canReadEvents && (
+              <Card className="border border-emerald-500/20 bg-card/80 backdrop-blur-sm shadow-soft">
+                <CardContent className="p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Active Celebrations
+                    </span>
+                    <span className="rounded-xl bg-emerald-500/10 p-2 text-emerald-600">
+                    </span>
+                  </div>
+                  <div className="mt-2 font-heading text-2xl font-bold text-foreground">
+                    {(eventsQuery.data ?? []).length}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Live Nigerian events on platform
+                  </p>
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           {/* Quick Operations Matrix */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Recent Orders Card */}
-            <Card className="border border-border/80">
-              <CardHeader className="flex flex-row items-center justify-between pb-3">
-                <CardTitle className="font-heading text-base font-bold">
-                  Recent Gift Orders
-                </CardTitle>
-                <Button asChild variant="ghost" size="sm" className="text-xs">
-                  <Link href="/admin/orders">
-                    <span>View All</span>
-                    <ArrowRight className="ml-1 h-3 w-3" />
-                  </Link>
-                </Button>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {(ordersQuery.data ?? []).slice(0, 4).map((ord) => (
-                  <Link
-                    key={ord.id}
-                    href={`/admin/orders/${ord.id}`}
-                    className="flex items-center justify-between rounded-lg border border-border/50 bg-muted/20 p-3 hover:bg-muted/50 hover:border-primary/40 transition-colors"
-                  >
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold hover:underline">
-                          {ord.number}
-                        </span>
-                        <StatusBadge status={ord.status} />
+            {canReadOrders && (
+              <Card className="border border-border/80">
+                <CardHeader className="flex flex-row items-center justify-between pb-3">
+                  <CardTitle className="font-heading text-base font-bold">
+                    Recent Gift Orders
+                  </CardTitle>
+                  <Button asChild variant="ghost" size="sm" className="text-xs">
+                    <Link href="/admin/orders">
+                      <span>View All</span>
+                      <ArrowRight className="ml-1 h-3 w-3" />
+                    </Link>
+                  </Button>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {(ordersQuery.data ?? []).slice(0, 4).map((ord) => (
+                    <Link
+                      key={ord.id}
+                      href={`/admin/orders/${ord.id}`}
+                      className="flex items-center justify-between rounded-lg border border-border/50 bg-muted/20 p-3 hover:bg-muted/50 hover:border-primary/40 transition-colors"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-bold hover:underline">
+                            {ord.number}
+                          </span>
+                          <StatusBadge status={ord.status} />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          To: {ord.recipientName}
+                        </p>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        To: {ord.recipientName}
-                      </p>
-                    </div>
-                    <Money
-                      amountKobo={ord.totalKobo}
-                      className="font-semibold text-primary"
-                    />
-                  </Link>
-                ))}
-              </CardContent>
-            </Card>
+                      <Money
+                        amountKobo={ord.totalKobo}
+                        className="font-semibold text-primary"
+                      />
+                    </Link>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
 
             {/* Moderation Queue Preview */}
-            <Card className="border border-border/80">
-              <CardHeader className="flex flex-row items-center justify-between pb-3">
-                <CardTitle className="font-heading text-base font-bold">
-                  Flagged Posts Queue ({moderationCount})
-                </CardTitle>
-                <Button asChild variant="ghost" size="sm" className="text-xs">
-                  <Link href="/admin/moderation">
-                    <span>Moderate</span>
-                    <ArrowRight className="ml-1 h-3 w-3" />
-                  </Link>
-                </Button>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {moderationCount === 0 ? (
-                  <div className="py-8 text-center text-xs text-muted-foreground">
-                    No posts currently flagged for review.
-                  </div>
-                ) : (
-                  (moderationQuery.data ?? []).slice(0, 3).map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-foreground">
-                          {item.authorName}
-                        </span>
-                        <Badge variant="destructive" className="text-[10px]">
-                          Flagged
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground italic line-clamp-2">
-                        &quot;{item.text || item.reason || "Flagged post"}&quot;
-                      </p>
+            {canReadModeration && (
+              <Card className="border border-border/80">
+                <CardHeader className="flex flex-row items-center justify-between pb-3">
+                  <CardTitle className="font-heading text-base font-bold">
+                    Flagged Posts Queue ({moderationCount})
+                  </CardTitle>
+                  <Button asChild variant="ghost" size="sm" className="text-xs">
+                    <Link href="/admin/moderation">
+                      <span>Moderate</span>
+                      <ArrowRight className="ml-1 h-3 w-3" />
+                    </Link>
+                  </Button>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {moderationCount === 0 ? (
+                    <div className="py-8 text-center text-xs text-muted-foreground">
+                      No posts currently flagged for review.
                     </div>
-                  ))
-                )}
-              </CardContent>
-            </Card>
+                  ) : (
+                    (moderationQuery.data ?? []).slice(0, 3).map((item) => (
+                      <div
+                        key={item.id}
+                        className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-foreground">
+                            {item.authorName}
+                          </span>
+                          <Badge variant="destructive" className="text-[10px]">
+                            Flagged
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground italic line-clamp-2">
+                          &quot;{item.text || item.reason || "Flagged post"}&quot;
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </CardContent>
+              </Card>
+            )}
           </div>
         </div>
       )}
@@ -400,30 +428,36 @@ export function AdminConsoleView({
                       <p className="text-sm text-foreground">{disp.description}</p>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        disabled={disp.status !== "OPEN"}
-                        onClick={() => handleResolveDispute(disp.id, "RESOLVED")}
-                        className="gap-1.5"
-                      >
-                        <CheckCircle className="h-3.5 w-3.5" />
-                        Resolve
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={disp.status !== "OPEN"}
-                        onClick={() => handleResolveDispute(disp.id, "REJECTED")}
-                        className="gap-1.5"
-                      >
-                        <XCircle className="h-3.5 w-3.5" />
-                        Reject
-                      </Button>
-                    </div>
+                    {canWriteDisputes ? (
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          disabled={disp.status !== "OPEN"}
+                          onClick={() => handleResolveDispute(disp.id, "RESOLVED")}
+                          className="gap-1.5"
+                        >
+                          <CheckCircle className="h-3.5 w-3.5" />
+                          Resolve
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={disp.status !== "OPEN"}
+                          onClick={() => handleResolveDispute(disp.id, "REJECTED")}
+                          className="gap-1.5"
+                        >
+                          <XCircle className="h-3.5 w-3.5" />
+                          Reject
+                        </Button>
+                      </div>
+                    ) : (
+                      <Badge variant="outline" className="text-[11px] text-muted-foreground">
+                        Read-only
+                      </Badge>
+                    )}
                   </CardContent>
                 </Card>
               ))}

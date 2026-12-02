@@ -2,6 +2,7 @@ export * from "./types";
 export * from "./keys";
 export * from "./api";
 export * from "./hooks/useAdmin";
+export * from "./permissions";
 export { DataTable, type DataTableColumn, type DataTableProps } from "./components/DataTable";
 export { ModerationCard, type ModerationCardProps } from "./components/ModerationCard";
 export { LedgerTable, type LedgerTableProps } from "./components/LedgerTable";
@@ -17,6 +18,7 @@ export {
   type AdminOrderDetailViewProps,
 } from "./components/AdminOrderDetailView";
 export { UserManagementView } from "./components/UserManagementView";
+export { RolesManagementView } from "./components/RolesManagementView";
 export { AdminShell } from "./components/AdminShell";
 export {
   AdminConsoleView,

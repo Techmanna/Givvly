@@ -22,6 +22,8 @@ export default async function AdminLayout({
     <AdminShell
       userName={user.name ?? "Administrator"}
       userEmail={user.email ?? "admin@givvly.com"}
+      userPermissions={user.permissions}
+      adminRoleName={user.adminRole?.name ?? undefined}
     >
       {children}
     </AdminShell>

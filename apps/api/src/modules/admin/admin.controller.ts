@@ -62,15 +62,28 @@ import {
   provideBespokeQuoteSchema,
   ProvideBespokeQuoteInput,
 } from "../orders/dto/bespoke-wish.dto";
+import {
+  createAdminRoleSchema,
+  updateAdminRoleSchema,
+  assignUserAdminRoleSchema,
+  type CreateAdminRoleDto,
+  type UpdateAdminRoleDto,
+  type AssignUserAdminRoleDto,
+} from "./dto/admin-roles.dto";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { RolesGuard } from "../../common/guards/roles.guard";
-import { Roles, CurrentUser } from "../../common/decorators/auth.decorator";
+import { PermissionsGuard } from "../../common/guards/permissions.guard";
+import {
+  Roles,
+  RequirePermissions,
+  CurrentUser,
+} from "../../common/decorators/auth.decorator";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { Role, OrderStatus, DisputeStatus, UserStatus } from "@prisma/client";
 
 @ApiTags("Admin Console (Operations, Catalog & Users)")
 @Controller("admin")
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 @Roles(Role.ADMIN)
 @ApiBearerAuth()
 @ApiCookieAuth("givvly_at")
@@ -80,6 +93,7 @@ export class AdminController {
   // ==================== PRODUCTS ====================
 
   @Get("products")
+  @RequirePermissions("products:read")
   @ApiOperation({ summary: "List and search all products across the platform" })
   @ApiOkResponse({ description: "Paginated catalog products." })
   async getProducts(
@@ -99,6 +113,7 @@ export class AdminController {
   }
 
   @Post("products")
+  @RequirePermissions("products:write")
   @ApiOperation({ summary: "Create a new catalog product" })
   @ApiCreatedResponse({ description: "Product created successfully and audit logged." })
   @UsePipes(new ZodValidationPipe(createProductSchema))
@@ -110,6 +125,7 @@ export class AdminController {
   }
 
   @Patch("products/:id")
+  @RequirePermissions("products:write")
   @ApiOperation({ summary: "Update product attributes, stock, or pricing" })
   @ApiParam({ name: "id", description: "Product UUID" })
   @ApiOkResponse({ description: "Product updated successfully and audit logged." })
@@ -123,6 +139,7 @@ export class AdminController {
   }
 
   @Delete("products/:id")
+  @RequirePermissions("products:write")
   @ApiOperation({ summary: "Deactivate (soft delete) a product" })
   @ApiParam({ name: "id", description: "Product UUID" })
   @ApiOkResponse({ description: "Product deactivated." })
@@ -134,6 +151,7 @@ export class AdminController {
   }
 
   @Post("products/bulk-delete")
+  @RequirePermissions("products:write")
   @ApiOperation({ summary: "Bulk delete / deactivate products" })
   @ApiOkResponse({ description: "Products deleted / deactivated in bulk." })
   @UsePipes(new ZodValidationPipe(bulkDeleteProductsSchema))
@@ -145,6 +163,7 @@ export class AdminController {
   }
 
   @Post("products/bulk-stock")
+  @RequirePermissions("products:write")
   @ApiOperation({ summary: "Bulk update product stock status" })
   @ApiOkResponse({ description: "Product stock statuses updated in bulk." })
   @UsePipes(new ZodValidationPipe(bulkUpdateStockSchema))
@@ -158,6 +177,7 @@ export class AdminController {
   // ==================== COLLECTIONS ====================
 
   @Get("collections")
+  @RequirePermissions("products:read")
   @ApiOperation({ summary: "List gift collections" })
   @ApiOkResponse({ description: "All collections." })
   async getCollections() {
@@ -165,6 +185,7 @@ export class AdminController {
   }
 
   @Post("collections")
+  @RequirePermissions("products:write")
   @ApiOperation({ summary: "Create a gift collection" })
   @ApiCreatedResponse({ description: "Collection created." })
   @UsePipes(new ZodValidationPipe(createCollectionSchema))
@@ -176,6 +197,7 @@ export class AdminController {
   }
 
   @Patch("collections/:id")
+  @RequirePermissions("products:write")
   @ApiOperation({ summary: "Update a gift collection" })
   @ApiParam({ name: "id", description: "Collection UUID" })
   @ApiOkResponse({ description: "Collection updated." })
@@ -190,6 +212,7 @@ export class AdminController {
   // ==================== ORDERS ====================
 
   @Get("orders")
+  @RequirePermissions("orders:read")
   @ApiOperation({ summary: "List and filter all platform orders" })
   @ApiOkResponse({ description: "Paginated orders list." })
   async getOrders(
@@ -207,6 +230,7 @@ export class AdminController {
   }
 
   @Get("orders/quotes")
+  @RequirePermissions("orders:read")
   @ApiOperation({ summary: "List and filter all bespoke wish packages requiring quotation" })
   @ApiOkResponse({ description: "Paginated bespoke wish orders." })
   async getBespokeWishQuotes(
@@ -224,6 +248,7 @@ export class AdminController {
   }
 
   @Get("orders/:id")
+  @RequirePermissions("orders:read")
   @ApiOperation({ summary: "Get detailed order information by ID" })
   @ApiParam({ name: "id", description: "Order UUID" })
   @ApiOkResponse({ description: "Full order details including items, payment, and status history." })
@@ -232,6 +257,7 @@ export class AdminController {
   }
 
   @Patch("orders/:id/status")
+  @RequirePermissions("orders:update_status")
   @ApiOperation({ summary: "Advance order lifecycle status (PACKED -> SHIPPED -> DELIVERED)" })
   @ApiParam({ name: "id", description: "Order UUID" })
   @ApiOkResponse({ description: "Order status transitioned and history appended." })
@@ -245,6 +271,7 @@ export class AdminController {
   }
 
   @Post("orders/:id/provide-quote")
+  @RequirePermissions("orders:quote")
   @ApiOperation({ summary: "Provide official pricing quote for a bespoke wish package" })
   @ApiParam({ name: "id", description: "Order UUID" })
   @ApiOkResponse({ description: "Quote provided and customer notified via email." })
@@ -260,6 +287,7 @@ export class AdminController {
   // ==================== USERS ====================
 
   @Get("users")
+  @RequirePermissions("users:read")
   @ApiOperation({ summary: "Search and list registered users" })
   @ApiOkResponse({ description: "Paginated list of users." })
   async getUsers(
@@ -277,6 +305,7 @@ export class AdminController {
   }
 
   @Get("users/:id")
+  @RequirePermissions("users:read")
   @ApiOperation({ summary: "Get full user profile, KYC tier, stats, events, orders, and transactions" })
   @ApiParam({ name: "id", description: "User UUID" })
   async getUserDetail(@Param("id") id: string) {
@@ -284,6 +313,7 @@ export class AdminController {
   }
 
   @Patch("users/:id/suspend")
+  @RequirePermissions("users:manage_status")
   @ApiOperation({ summary: "Suspend a user account" })
   @ApiParam({ name: "id", description: "User UUID" })
   @ApiOkResponse({ description: "User suspended." })
@@ -295,6 +325,7 @@ export class AdminController {
   }
 
   @Patch("users/:id/restore")
+  @RequirePermissions("users:manage_status")
   @ApiOperation({ summary: "Restore a suspended user account" })
   @ApiParam({ name: "id", description: "User UUID" })
   @ApiOkResponse({ description: "User restored." })
@@ -305,9 +336,23 @@ export class AdminController {
     return this.adminService.restoreUser(id, admin.id);
   }
 
+  @Patch("users/:id/admin-role")
+  @RequirePermissions("roles:manage")
+  @ApiOperation({ summary: "Assign or revoke an admin role for a user account" })
+  @ApiParam({ name: "id", description: "User UUID" })
+  @UsePipes(new ZodValidationPipe(assignUserAdminRoleSchema))
+  async assignUserAdminRole(
+    @Param("id") id: string,
+    @Body() dto: AssignUserAdminRoleDto,
+    @CurrentUser() admin: { id: string }
+  ) {
+    return this.adminService.assignUserAdminRole(id, dto, admin.id);
+  }
+
   // ==================== DISPUTES & REFUNDS ====================
 
   @Get("disputes")
+  @RequirePermissions("disputes:read")
   @ApiOperation({ summary: "List customer disputes" })
   @ApiOkResponse({ description: "List of open/resolved disputes." })
   async getDisputes(@Query("status") status?: DisputeStatus) {
@@ -315,6 +360,7 @@ export class AdminController {
   }
 
   @Patch("disputes/:id")
+  @RequirePermissions("disputes:write")
   @ApiOperation({ summary: "Resolve a customer dispute (RESOLVED_REFUND or RESOLVED_REJECTED)" })
   @ApiParam({ name: "id", description: "Dispute UUID" })
   @ApiOkResponse({ description: "Dispute resolved and order updated." })
@@ -328,6 +374,7 @@ export class AdminController {
   }
 
   @Post("refunds")
+  @RequirePermissions("orders:refund")
   @ApiOperation({ summary: "Issue refund and post double-entry refund ledger transaction" })
   @ApiCreatedResponse({ description: "Payment refunded and balanced ledger transaction captured." })
   @UsePipes(new ZodValidationPipe(issueRefundSchema))
@@ -341,6 +388,7 @@ export class AdminController {
   // ==================== LEDGER & TRIAL BALANCE ====================
 
   @Get("ledger")
+  @RequirePermissions("ledger:read")
   @ApiOperation({ summary: "Inspect financial ledger entries and verify trial balance" })
   @ApiOkResponse({ description: "System trial balance and recent double-entry ledger postings." })
   async getLedgerReport() {
@@ -348,6 +396,7 @@ export class AdminController {
   }
 
   @Get("finance/pnl")
+  @RequirePermissions("pnl:read")
   @ApiOperation({ summary: "Get P&L and margin analytics for successful orders only" })
   @ApiOkResponse({ description: "Financial flow, P&L breakdown, and projections." })
   async getFinancePnl(
@@ -365,6 +414,7 @@ export class AdminController {
   // ==================== MODERATION ====================
 
   @Get("moderation")
+  @RequirePermissions("moderation:read")
   @ApiOperation({ summary: "List celebration Wall of Love posts pending moderation" })
   @ApiOkResponse({ description: "Wall posts for moderation." })
   async getModerationQueue() {
@@ -372,6 +422,7 @@ export class AdminController {
   }
 
   @Patch("moderation/:id")
+  @RequirePermissions("moderation:write")
   @ApiOperation({ summary: "Approve or remove a Wall of Love post" })
   @ApiParam({ name: "id", description: "Wall post UUID" })
   @ApiOkResponse({ description: "Wall post moderation status updated." })
@@ -386,6 +437,7 @@ export class AdminController {
   // ==================== CELEBRATIONS & EVENTS ====================
 
   @Get("events")
+  @RequirePermissions("events:read")
   @ApiOperation({ summary: "List all celebration events across the platform with metrics" })
   @ApiOkResponse({ description: "All events with computed gift and attendance stats." })
   async getEvents(
@@ -399,12 +451,14 @@ export class AdminController {
   }
 
   @Get("events/:id")
+  @RequirePermissions("events:read")
   @ApiOperation({ summary: "Get full celebration insights, transactions, and activity" })
   async getEventDetail(@Param("id") id: string) {
     return this.adminService.getEventDetail(id);
   }
 
   @Patch("events/:id/status")
+  @RequirePermissions("events:write")
   @ApiOperation({ summary: "Update a celebration status (publish, close/block, or archive)" })
   @UsePipes(new ZodValidationPipe(updateAdminEventStatusSchema))
   async updateEventStatus(
@@ -416,6 +470,7 @@ export class AdminController {
   }
 
   @Delete("events/:id")
+  @RequirePermissions("events:write")
   @ApiOperation({ summary: "Delete a celebration that has no financial records" })
   async deleteEvent(
     @Param("id") id: string,
@@ -427,6 +482,7 @@ export class AdminController {
   // ==================== PAYMENTS ====================
 
   @Get("payments")
+  @RequirePermissions("payments:read")
   @ApiOperation({ summary: "List payment inflows from gifts and hampers" })
   @ApiOkResponse({ description: "Payment records." })
   async getPayments(
@@ -442,6 +498,7 @@ export class AdminController {
   // ==================== VENDORS (LEGACY PARTNERS) ====================
 
   @Get("vendors")
+  @RequirePermissions("vendors:read")
   @ApiOperation({ summary: "List vendors" })
   @ApiOkResponse({ description: "Vendors." })
   async getVendors(
@@ -455,6 +512,7 @@ export class AdminController {
   }
 
   @Post("vendors")
+  @RequirePermissions("vendors:write")
   @ApiOperation({ summary: "Create a new vendor" })
   @UsePipes(new ZodValidationPipe(createAdminVendorSchema))
   async createVendor(
@@ -465,6 +523,7 @@ export class AdminController {
   }
 
   @Patch("vendors/:id")
+  @RequirePermissions("vendors:write")
   @ApiOperation({ summary: "Update an existing vendor" })
   @UsePipes(new ZodValidationPipe(updateAdminVendorSchema))
   async updateVendor(
@@ -476,6 +535,7 @@ export class AdminController {
   }
 
   @Delete("vendors/:id")
+  @RequirePermissions("vendors:write")
   @ApiOperation({ summary: "Delete a vendor" })
   async deleteVendor(
     @Param("id") id: string,
@@ -485,6 +545,7 @@ export class AdminController {
   }
 
   @Post("vendors/:id/recalculate-prices")
+  @RequirePermissions("vendors:recalculate_prices")
   @ApiOperation({ summary: "Recalculate selling prices for all non-overridden products of a vendor" })
   async recalculateVendorPrices(
     @Param("id") id: string,
@@ -494,6 +555,7 @@ export class AdminController {
   }
 
   @Post("orders/:id/forward-vendor")
+  @RequirePermissions("orders:forward_vendor")
   @ApiOperation({ summary: "Forward order details to a vendor via email or WhatsApp" })
   @UsePipes(new ZodValidationPipe(forwardOrderToVendorSchema))
   async forwardOrderToVendor(
@@ -507,12 +569,14 @@ export class AdminController {
   // ==================== SHIPPING ZONES ====================
 
   @Get("shipping-zones")
+  @RequirePermissions("shipping:read")
   @ApiOperation({ summary: "List all shipping zones (enabled and disabled)" })
   async listShippingZones() {
     return this.adminService.listShippingZones();
   }
 
   @Post("shipping-zones")
+  @RequirePermissions("shipping:write")
   @ApiOperation({ summary: "Create a new shipping zone" })
   @UsePipes(new ZodValidationPipe(createShippingZoneSchema))
   async createShippingZone(@Body() dto: CreateShippingZoneDto) {
@@ -520,6 +584,7 @@ export class AdminController {
   }
 
   @Patch("shipping-zones/:id")
+  @RequirePermissions("shipping:write")
   @ApiOperation({ summary: "Update a shipping zone price, areas, or enabled status" })
   @UsePipes(new ZodValidationPipe(updateShippingZoneSchema))
   async updateShippingZone(
@@ -530,18 +595,23 @@ export class AdminController {
   }
 
   @Delete("shipping-zones/:id")
+  @RequirePermissions("shipping:write")
   @ApiOperation({ summary: "Delete a shipping zone" })
   async deleteShippingZone(@Param("id") id: string) {
     return this.adminService.deleteShippingZone(id);
   }
 
+  // ==================== SETTINGS ====================
+
   @Get("settings")
+  @RequirePermissions("settings:read")
   @ApiOperation({ summary: "Get platform settings (event auto-archive lifecycle)" })
   async getPlatformSettings() {
     return this.adminService.getPlatformSettings();
   }
 
   @Patch("settings")
+  @RequirePermissions("settings:write")
   @ApiOperation({ summary: "Update platform settings (event auto-archive lifecycle)" })
   async updatePlatformSettings(
     @Body()
@@ -549,5 +619,56 @@ export class AdminController {
     @CurrentUser("id") adminId?: string
   ) {
     return this.adminService.updatePlatformSettings(dto, adminId);
+  }
+
+  // ==================== ROLES & PERMISSIONS (RBAC) ====================
+
+  @Get("permissions")
+  @RequirePermissions("roles:read")
+  @ApiOperation({ summary: "List the canonical admin permission registry" })
+  getPermissionCatalog() {
+    return this.adminService.getPermissionCatalog();
+  }
+
+  @Get("roles")
+  @RequirePermissions("roles:read")
+  @ApiOperation({ summary: "List all admin roles and assigned staff accounts" })
+  async listAdminRoles() {
+    return this.adminService.listAdminRoles();
+  }
+
+  @Post("roles")
+  @RequirePermissions("roles:manage")
+  @ApiOperation({ summary: "Create a new custom admin role with granular permissions" })
+  @UsePipes(new ZodValidationPipe(createAdminRoleSchema))
+  async createAdminRole(
+    @Body() dto: CreateAdminRoleDto,
+    @CurrentUser() admin: { id: string }
+  ) {
+    return this.adminService.createAdminRole(dto, admin.id);
+  }
+
+  @Patch("roles/:id")
+  @RequirePermissions("roles:manage")
+  @ApiOperation({ summary: "Update a custom admin role name, description, or permissions" })
+  @ApiParam({ name: "id", description: "AdminRole UUID" })
+  @UsePipes(new ZodValidationPipe(updateAdminRoleSchema))
+  async updateAdminRole(
+    @Param("id") id: string,
+    @Body() dto: UpdateAdminRoleDto,
+    @CurrentUser() admin: { id: string }
+  ) {
+    return this.adminService.updateAdminRole(id, dto, admin.id);
+  }
+
+  @Delete("roles/:id")
+  @RequirePermissions("roles:manage")
+  @ApiOperation({ summary: "Delete a custom admin role (must have no assigned staff)" })
+  @ApiParam({ name: "id", description: "AdminRole UUID" })
+  async deleteAdminRole(
+    @Param("id") id: string,
+    @CurrentUser() admin: { id: string }
+  ) {
+    return this.adminService.deleteAdminRole(id, admin.id);
   }
 }

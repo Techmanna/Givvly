@@ -1,4 +1,7 @@
 import { z } from "zod";
+import type { AdminRoleSummary } from "./permissions";
+
+export * from "./permissions";
 
 // API Envelope Types (Section 7)
 export type ApiMeta = {
@@ -39,6 +42,9 @@ export type User = {
   role: Role;
   emailVerified: boolean;
   avatarUrl?: string;
+  adminRoleId?: string | null;
+  adminRole?: AdminRoleSummary | null;
+  permissions?: string[];
 };
 
 export type EventType =

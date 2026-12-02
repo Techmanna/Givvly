@@ -181,6 +181,20 @@ enum ReportStatus {
   DISMISSED
 }
 
+model AdminRole {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  permissions String[] @default([])
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+
+  @@index([slug])
+}
+
 model User {
   id              String             @id @default(uuid())
   email           String             @unique
@@ -189,6 +203,7 @@ model User {
   passwordHash    String?
   googleId        String?            @unique
   role            Role               @default(USER)
+  adminRoleId     String?
   status          UserStatus         @default(ACTIVE)
   emailVerifiedAt DateTime?
   avatarKey       String?
@@ -205,6 +220,7 @@ model User {
   createdAt               DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
   deletedAt       DateTime?
+  adminRole       AdminRole?         @relation(fields: [adminRoleId], references: [id], onDelete: SetNull)
   sessions        Session[]
   tokens          VerificationToken[]
   payoutAccounts  PayoutAccount[]
@@ -214,6 +230,7 @@ model User {
 
   @@index([status])
   @@index([phone])
+  @@index([adminRoleId])
   @@index([createdAt(sort: Desc)])
 }
 

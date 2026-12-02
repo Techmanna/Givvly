@@ -53,11 +53,62 @@ async function main() {
     type: argon2.argon2id,
   });
 
+  // 0. Default Admin Roles
+  console.log("🛡️ Seeding default admin roles...");
+  const superAdminRole = await prisma.adminRole.upsert({
+    where: { slug: "super-admin" },
+    update: {
+      name: "Super Admin",
+      description: "Full unrestricted access across all Givvly admin operations and settings.",
+      permissions: ["*"],
+      isSystem: true,
+    },
+    create: {
+      name: "Super Admin",
+      slug: "super-admin",
+      description: "Full unrestricted access across all Givvly admin operations and settings.",
+      permissions: ["*"],
+      isSystem: true,
+    },
+  });
+
+  await prisma.adminRole.upsert({
+    where: { slug: "customer-rep" },
+    update: {
+      name: "Customer Rep (Read-Only)",
+      description: "Read-only support access for inspecting orders, customers, celebrations, disputes, and payments.",
+      permissions: [
+        "overview:read",
+        "orders:read",
+        "users:read",
+        "events:read",
+        "disputes:read",
+        "payments:read",
+      ],
+      isSystem: false,
+    },
+    create: {
+      name: "Customer Rep (Read-Only)",
+      slug: "customer-rep",
+      description: "Read-only support access for inspecting orders, customers, celebrations, disputes, and payments.",
+      permissions: [
+        "overview:read",
+        "orders:read",
+        "users:read",
+        "events:read",
+        "disputes:read",
+        "payments:read",
+      ],
+      isSystem: false,
+    },
+  });
+
   // 1. Users (Admin, Hosts, and Guests)
   console.log("👤 Seeding users...");
   const adminUser = await prisma.user.upsert({
     where: { email: "admin@givvly.store" },
     update: {
+      adminRoleId: superAdminRole.id,
       role: Role.ADMIN,
       name: "Tunde Bakare (Admin)",
       passwordHash,

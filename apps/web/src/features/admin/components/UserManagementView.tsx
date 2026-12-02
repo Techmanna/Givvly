@@ -50,6 +50,7 @@ import {
   useRestoreAdminUser,
   useSuspendAdminUser,
 } from "../hooks/useAdmin";
+import { useAdminPermissions } from "../permissions";
 import type { AdminUserListItem } from "../types";
 
 const STATUS_FILTERS = [
@@ -61,6 +62,8 @@ const PAGE_SIZE = 9;
 
 export function UserManagementView() {
   const usersQuery = useAdminUsers();
+  const { can } = useAdminPermissions();
+  const canManageStatus = can("users:manage_status");
   const suspendMutation = useSuspendAdminUser();
   const restoreMutation = useRestoreAdminUser();
 
@@ -762,30 +765,36 @@ export function UserManagementView() {
                 <span className="font-mono text-[11px] text-muted-foreground">
                   User ID: {detail.id}
                 </span>
-                {detail.status === "SUSPENDED" ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      setPendingStatusAction({ user: detail, action: "RESTORE" })
-                    }
-                  >
-                    <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-                    Restore Account
-                  </Button>
+                {canManageStatus ? (
+                  detail.status === "SUSPENDED" ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setPendingStatusAction({ user: detail, action: "RESTORE" })
+                      }
+                    >
+                      <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                      Restore Account
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="destructive"
+                      onClick={() =>
+                        setPendingStatusAction({ user: detail, action: "SUSPEND" })
+                      }
+                    >
+                      <Ban className="mr-1.5 h-3.5 w-3.5" />
+                      Suspend Account
+                    </Button>
+                  )
                 ) : (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="destructive"
-                    onClick={() =>
-                      setPendingStatusAction({ user: detail, action: "SUSPEND" })
-                    }
-                  >
-                    <Ban className="mr-1.5 h-3.5 w-3.5" />
-                    Suspend Account
-                  </Button>
+                  <Badge variant="outline" className="text-[11px] text-muted-foreground">
+                    Read-only view
+                  </Badge>
                 )}
               </div>
             </div>

@@ -26,9 +26,10 @@ import {
   DigitalOrderFulfillmentResponseDto,
   PurchaseVtuDto,
 } from "./dto/digital-gift.dto";
-import { Public, Roles } from "../../common/decorators/auth.decorator";
+import { Public, Roles, RequirePermissions } from "../../common/decorators/auth.decorator";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { RolesGuard } from "../../common/guards/roles.guard";
+import { PermissionsGuard } from "../../common/guards/permissions.guard";
 import { Role } from "@prisma/client";
 import { BillSpotVtuType } from "./digital-provider.interface";
 
@@ -68,8 +69,9 @@ export class DigitalGiftsController {
   }
 
   @Post("vtu/purchase")
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
   @Roles(Role.ADMIN)
+  @RequirePermissions("orders:update_status")
   @ApiBearerAuth()
   @ApiCookieAuth("givvly_at")
   @ApiOperation({
@@ -98,8 +100,9 @@ export class DigitalGiftsController {
   }
 
   @Post("orders/:orderId/fulfill")
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
   @Roles(Role.ADMIN)
+  @RequirePermissions("orders:update_status")
   @ApiBearerAuth()
   @ApiCookieAuth("givvly_at")
   @ApiOperation({ summary: "Trigger digital fulfillment for an order (Admin)" })

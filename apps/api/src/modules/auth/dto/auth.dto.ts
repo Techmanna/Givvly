@@ -108,8 +108,24 @@ export class UserProfileResponseDto {
   @ApiProperty({ enum: Role, example: Role.USER })
   role: Role;
 
-  @ApiProperty({ enum: UserStatus, example: UserStatus.ACTIVE })
-  status: UserStatus;
+  @ApiPropertyOptional({ example: "b0000000-0000-0000-0000-000000000001" })
+  adminRoleId?: string | null;
+
+  @ApiPropertyOptional()
+  adminRole?: {
+    id: string;
+    name: string;
+    slug: string;
+    description?: string | null;
+    isSystem: boolean;
+    permissions: string[];
+  } | null;
+
+  @ApiPropertyOptional({ type: [String] })
+  permissions?: string[];
+
+  @ApiPropertyOptional({ enum: UserStatus, example: UserStatus.ACTIVE })
+  status?: UserStatus;
 
   @ApiPropertyOptional({ example: "2026-11-03T11:00:00.000Z" })
   emailVerifiedAt?: Date | null;
@@ -117,8 +133,8 @@ export class UserProfileResponseDto {
   @ApiPropertyOptional({ example: "uploads/avatars/user-1.jpg" })
   avatarKey?: string | null;
 
-  @ApiProperty({ example: "2026-11-03T10:00:00.000Z" })
-  createdAt: Date;
+  @ApiPropertyOptional({ example: "2026-11-03T10:00:00.000Z" })
+  createdAt?: Date;
 }
 
 export class AuthResponseDto {

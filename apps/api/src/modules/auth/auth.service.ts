@@ -12,6 +12,7 @@ import * as argon2 from "argon2";
 import * as crypto from "crypto";
 import { PrismaService } from "@/infra/prisma/prisma.service";
 import { hashString } from "@/common/utils/crypto";
+import { resolveEffectiveAdminPermissions } from "@/common/guards/permissions.guard";
 import { EmailService } from "../notifications/email.service";
 
 export interface RegisterDto {
@@ -118,6 +119,17 @@ export class AuthService {
         email: true,
         name: true,
         role: true,
+        adminRoleId: true,
+        adminRole: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            description: true,
+            isSystem: true,
+            permissions: true,
+          },
+        },
         status: true,
         passwordHash: true,
       },
@@ -155,6 +167,9 @@ export class AuthService {
         email: user.email,
         name: user.name,
         role: user.role,
+        adminRoleId: user.adminRoleId ?? null,
+        adminRole: user.adminRole ?? null,
+        permissions: resolveEffectiveAdminPermissions(user.role, user.adminRole),
         status: user.status,
       },
       tokens,
@@ -172,6 +187,17 @@ export class AuthService {
             email: true,
             name: true,
             role: true,
+            adminRoleId: true,
+            adminRole: {
+              select: {
+                id: true,
+                name: true,
+                slug: true,
+                description: true,
+                isSystem: true,
+                permissions: true,
+              },
+            },
             status: true,
           },
         },
@@ -206,6 +232,12 @@ export class AuthService {
               email: session.user.email,
               name: session.user.name,
               role: session.user.role,
+              adminRoleId: session.user.adminRoleId ?? null,
+              adminRole: session.user.adminRole ?? null,
+              permissions: resolveEffectiveAdminPermissions(
+                session.user.role,
+                session.user.adminRole
+              ),
             },
           };
         }
@@ -265,6 +297,12 @@ export class AuthService {
         email: session.user.email,
         name: session.user.name,
         role: session.user.role,
+        adminRoleId: session.user.adminRoleId ?? null,
+        adminRole: session.user.adminRole ?? null,
+        permissions: resolveEffectiveAdminPermissions(
+          session.user.role,
+          session.user.adminRole
+        ),
       },
     };
   }
@@ -286,6 +324,17 @@ export class AuthService {
         name: true,
         phone: true,
         role: true,
+        adminRoleId: true,
+        adminRole: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            description: true,
+            isSystem: true,
+            permissions: true,
+          },
+        },
         status: true,
         emailVerifiedAt: true,
         avatarKey: true,
@@ -297,7 +346,12 @@ export class AuthService {
       throw new NotFoundException("User not found");
     }
 
-    return user;
+    return {
+      ...user,
+      adminRoleId: user.adminRoleId ?? null,
+      adminRole: user.adminRole ?? null,
+      permissions: resolveEffectiveAdminPermissions(user.role, user.adminRole),
+    };
   }
 
   async resendVerification(email: string) {

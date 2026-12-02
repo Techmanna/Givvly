@@ -40,13 +40,20 @@ import {
   recalculateVendorPrices,
   forwardOrderToVendor,
   issueAdminRefund,
+  fetchAdminPermissionCatalog,
+  fetchAdminRoles,
+  createAdminRole,
+  updateAdminRole,
+  deleteAdminRole,
+  assignUserAdminRole,
 } from "../api";
 import { adminKeys } from "../keys";
 
-export function useAdminModerationQueue() {
+export function useAdminModerationQueue(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: adminKeys.moderation(),
     queryFn: () => fetchAdminModerationQueue(),
+    enabled: options?.enabled ?? true,
   });
 }
 
@@ -67,10 +74,11 @@ export function useResolveModerationItem() {
   });
 }
 
-export function useAdminPayouts() {
+export function useAdminPayouts(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: adminKeys.payouts(),
     queryFn: () => fetchAdminPayouts(),
+    enabled: options?.enabled ?? true,
   });
 }
 
@@ -110,10 +118,11 @@ export function useAdminLedgerReport() {
   });
 }
 
-export function useAdminDisputes() {
+export function useAdminDisputes(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: adminKeys.disputes(),
     queryFn: () => fetchAdminDisputes(),
+    enabled: options?.enabled ?? true,
   });
 }
 
@@ -134,10 +143,11 @@ export function useResolveAdminDispute() {
   });
 }
 
-export function useAdminEvents() {
+export function useAdminEvents(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: adminKeys.events(),
     queryFn: () => fetchAdminEvents(),
+    enabled: options?.enabled ?? true,
   });
 }
 
@@ -178,17 +188,19 @@ export function useDeleteAdminEvent() {
   });
 }
 
-export function useAdminPayments() {
+export function useAdminPayments(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: adminKeys.payments(),
     queryFn: () => fetchAdminPayments(),
+    enabled: options?.enabled ?? true,
   });
 }
 
-export function useAdminOrders() {
+export function useAdminOrders(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: adminKeys.orders(),
     queryFn: () => fetchAdminOrders(),
+    enabled: options?.enabled ?? true,
   });
 }
 
@@ -200,17 +212,19 @@ export function useAdminOrderDetail(orderId: string) {
   });
 }
 
-export function useAdminVendors() {
+export function useAdminVendors(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: adminKeys.vendors(),
     queryFn: () => fetchAdminVendors(),
+    enabled: options?.enabled ?? true,
   });
 }
 
-export function useAdminUsers() {
+export function useAdminUsers(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: adminKeys.users(),
     queryFn: () => fetchAdminUsers(),
+    enabled: options?.enabled ?? true,
   });
 }
 
@@ -487,6 +501,80 @@ export function useIssueAdminRefund() {
           queryKey: adminKeys.orderDetail(data.orderId),
         });
       }
+    },
+  });
+}
+
+export function useAdminPermissionCatalog(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: adminKeys.permissions(),
+    queryFn: () => fetchAdminPermissionCatalog(),
+    enabled: options?.enabled ?? true,
+  });
+}
+
+export function useAdminRoles(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: adminKeys.roles(),
+    queryFn: () => fetchAdminRoles(),
+    enabled: options?.enabled ?? true,
+  });
+}
+
+export function useCreateAdminRole() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createAdminRole,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.roles() });
+    },
+  });
+}
+
+export function useUpdateAdminRole() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: { name?: string; description?: string | null; permissions?: string[] };
+    }) => updateAdminRole(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.roles() });
+    },
+  });
+}
+
+export function useDeleteAdminRole() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminRole(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.roles() });
+    },
+  });
+}
+
+export function useAssignUserAdminRole() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      userId,
+      role,
+      adminRoleId,
+    }: {
+      userId: string;
+      role: "USER" | "ADMIN";
+      adminRoleId?: string | null;
+    }) => assignUserAdminRole(userId, { role, adminRoleId }),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.roles() });
+      queryClient.invalidateQueries({ queryKey: adminKeys.users() });
+      queryClient.invalidateQueries({
+        queryKey: adminKeys.userDetail(variables.userId),
+      });
     },
   });
 }

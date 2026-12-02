@@ -63,16 +63,22 @@ import {
 } from "../hooks/useAdmin";
 import type { AdminAddressPayload } from "../types";
 import { verifyOrderPayment } from "@/features/orders/api";
+import { useAdminPermissions } from "../permissions";
 
 export type AdminOrderDetailViewProps = {
   orderId: string;
 };
 
 export function AdminOrderDetailView({ orderId }: AdminOrderDetailViewProps) {
+  const { can } = useAdminPermissions();
+  const canUpdateStatus = can("orders:update_status");
+  const canForwardVendor = can("orders:forward_vendor");
+  const canRefund = can("orders:refund");
+
   const { data: order, isLoading, isError, error, refetch, isRefetching } =
     useAdminOrderDetail(orderId);
   const updateStatusMutation = useUpdateAdminOrderStatus();
-  const vendorsQuery = useAdminVendors();
+  const vendorsQuery = useAdminVendors({ enabled: can("vendors:read") });
   const forwardMutation = useForwardOrderToVendor();
   const issueRefundMutation = useIssueAdminRefund();
 
@@ -291,26 +297,28 @@ export function AdminOrderDetailView({ orderId }: AdminOrderDetailViewProps) {
             )}
           </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              const defaultVendorId =
-                order.vendor?.id ??
-                order.items.find((i) => i.vendorId)?.vendorId ??
-                vendorsQuery.data?.[0]?.id ??
-                "";
-              setSelectedVendorId(defaultVendorId);
-              setIsForwardOpen(true);
-            }}
-            className="text-xs"
-          >
-            <Store className="mr-1.5 h-3.5 w-3.5 text-primary" />
-            <span>Forward order info to vendor</span>
-          </Button>
+          {canForwardVendor && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const defaultVendorId =
+                  order.vendor?.id ??
+                  order.items.find((i) => i.vendorId)?.vendorId ??
+                  vendorsQuery.data?.[0]?.id ??
+                  "";
+                setSelectedVendorId(defaultVendorId);
+                setIsForwardOpen(true);
+              }}
+              className="text-xs"
+            >
+              <Store className="mr-1.5 h-3.5 w-3.5 text-primary" />
+              <span>Forward order info to vendor</span>
+            </Button>
+          )}
 
           {/* Quick Lifecycle Action Buttons */}
-          {canPack && (
+          {canUpdateStatus && canPack && (
             <Button
               size="sm"
               onClick={() => handleUpdateStatus("PACKED")}
@@ -322,7 +330,7 @@ export function AdminOrderDetailView({ orderId }: AdminOrderDetailViewProps) {
             </Button>
           )}
 
-          {canShip && (
+          {canUpdateStatus && canShip && (
             <Button
               size="sm"
               onClick={() => handleUpdateStatus("SHIPPED")}
@@ -334,7 +342,7 @@ export function AdminOrderDetailView({ orderId }: AdminOrderDetailViewProps) {
             </Button>
           )}
 
-          {canDeliver && (
+          {canUpdateStatus && canDeliver && (
             <Button
               size="sm"
               onClick={() => handleUpdateStatus("DELIVERED")}
@@ -367,7 +375,8 @@ export function AdminOrderDetailView({ orderId }: AdminOrderDetailViewProps) {
               </Button>
             )}
 
-          {order.payment?.id &&
+          {canRefund &&
+            order.payment?.id &&
             order.payment.status === "SUCCESS" &&
             order.status !== "REFUNDED" &&
             order.status !== "CANCELLED" && (

@@ -601,3 +601,56 @@ export function deleteAdminShippingZone(id: string): Promise<{ deleted: boolean;
   );
 }
 
+// ==================== ROLES & PERMISSIONS (RBAC) ====================
+
+export function fetchAdminPermissionCatalog(): Promise<{
+  permissions: import("@givvly/contracts").AdminPermissionDefinition[];
+}> {
+  return api("/admin/permissions");
+}
+
+export function fetchAdminRoles(): Promise<import("./types").AdminRolesResponse> {
+  return api("/admin/roles");
+}
+
+export function createAdminRole(payload: {
+  name: string;
+  description?: string | null;
+  permissions: string[];
+}): Promise<import("./types").AdminRoleRecord> {
+  return api("/admin/roles", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export function updateAdminRole(
+  id: string,
+  payload: {
+    name?: string;
+    description?: string | null;
+    permissions?: string[];
+  }
+): Promise<import("./types").AdminRoleRecord> {
+  return api(`/admin/roles/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: payload,
+  });
+}
+
+export function deleteAdminRole(id: string): Promise<{ deleted: boolean; id: string }> {
+  return api(`/admin/roles/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+export function assignUserAdminRole(
+  userId: string,
+  payload: { role: "USER" | "ADMIN"; adminRoleId?: string | null }
+): Promise<import("./types").AdminStaffUser> {
+  return api(`/admin/users/${encodeURIComponent(userId)}/admin-role`, {
+    method: "PATCH",
+    body: payload,
+  });
+}
+

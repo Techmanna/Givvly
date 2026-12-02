@@ -444,3 +444,38 @@ export type AdminOrderDetail = {
   review?: any;
   disputes?: any[];
 };
+
+export type AdminRoleRecord = {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  permissions: string[];
+  isSystem: boolean;
+  userCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminStaffUser = {
+  id: string;
+  name: string;
+  email: string;
+  status: "ACTIVE" | "SUSPENDED" | "DELETED";
+  role: "USER" | "ADMIN";
+  adminRoleId: string | null;
+  lastLoginAt?: string | null;
+  createdAt: string;
+  adminRole: {
+    id: string;
+    name: string;
+    slug: string;
+    isSystem: boolean;
+    permissions: string[];
+  } | null;
+};
+
+export type AdminRolesResponse = {
+  roles: AdminRoleRecord[];
+  staffUsers: AdminStaffUser[];
+};

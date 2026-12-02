@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { formatDate } from "@/lib/format";
 import { useResolveModerationItem } from "../hooks/useAdmin";
+import { useAdminPermissions } from "../permissions";
 import type { AdminModerationItem } from "../types";
 
 export type ModerationCardProps = {
@@ -14,6 +15,8 @@ export type ModerationCardProps = {
 };
 
 export function ModerationCard({ item }: ModerationCardProps) {
+  const { can } = useAdminPermissions();
+  const canModerate = can("moderation:write");
   const resolveMutation = useResolveModerationItem();
 
   const handleAction = async (status: "APPROVED" | "REMOVED") => {
@@ -51,30 +54,32 @@ export function ModerationCard({ item }: ModerationCardProps) {
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={item.status !== "PENDING" || resolveMutation.isPending}
-            onClick={() => handleAction("APPROVED")}
-            className="gap-1.5"
-          >
-            <CheckCircle className="h-3.5 w-3.5" />
-            Approve
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            disabled={item.status === "REMOVED" || resolveMutation.isPending}
-            onClick={() => handleAction("REMOVED")}
-            className="gap-1.5"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            Remove
-          </Button>
-        </div>
+        {canModerate && (
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={item.status !== "PENDING" || resolveMutation.isPending}
+              onClick={() => handleAction("APPROVED")}
+              className="gap-1.5"
+            >
+              <CheckCircle className="h-3.5 w-3.5" />
+              Approve
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={item.status === "REMOVED" || resolveMutation.isPending}
+              onClick={() => handleAction("REMOVED")}
+              className="gap-1.5"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Remove
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

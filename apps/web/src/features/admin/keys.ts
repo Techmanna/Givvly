@@ -23,4 +23,6 @@ export const adminKeys = {
   userDetail: (id: string) => ["admin", "users", id] as const,
   quotes: () => ["admin", "quotes"] as const,
   shippingZones: () => ["admin", "shipping-zones"] as const,
+  roles: () => ["admin", "roles"] as const,
+  permissions: () => ["admin", "permissions"] as const,
 };

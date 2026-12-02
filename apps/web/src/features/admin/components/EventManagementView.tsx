@@ -45,6 +45,7 @@ import {
   useDeleteAdminEvent,
   useUpdateAdminEventStatus,
 } from "../hooks/useAdmin";
+import { useAdminPermissions } from "../permissions";
 
 const STATUS_FILTERS = ["ALL", "PUBLISHED", "DRAFT", "CLOSED", "ARCHIVED"] as const;
 const PAGE_SIZE = 8;
@@ -61,6 +62,8 @@ type PendingModerationAction =
     };
 
 export function EventManagementView() {
+  const { can } = useAdminPermissions();
+  const canWriteEvents = can("events:write");
   const eventsQuery = useAdminEvents();
   const updateStatusMutation = useUpdateAdminEventStatus();
   const deleteMutation = useDeleteAdminEvent();
@@ -370,43 +373,47 @@ export function EventManagementView() {
                         </Link>
                       </Button>
 
-                      {isOffline ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={updateStatusMutation.isPending}
-                          onClick={() => openStatusConfirm(ev, "PUBLISHED")}
-                        >
-                          <RotateCcw className="mr-1 h-3.5 w-3.5" />
-                          Restore
-                        </Button>
-                      ) : (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="text-amber-700 hover:text-amber-800 dark:text-amber-400"
-                          disabled={updateStatusMutation.isPending}
-                          onClick={() => openStatusConfirm(ev, "CLOSED")}
-                        >
-                          <Ban className="mr-1 h-3.5 w-3.5" />
-                          Block / Close
-                        </Button>
-                      )}
+                      {canWriteEvents && (
+                        <>
+                          {isOffline ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={updateStatusMutation.isPending}
+                              onClick={() => openStatusConfirm(ev, "PUBLISHED")}
+                            >
+                              <RotateCcw className="mr-1 h-3.5 w-3.5" />
+                              Restore
+                            </Button>
+                          ) : (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="text-amber-700 hover:text-amber-800 dark:text-amber-400"
+                              disabled={updateStatusMutation.isPending}
+                              onClick={() => openStatusConfirm(ev, "CLOSED")}
+                            >
+                              <Ban className="mr-1 h-3.5 w-3.5" />
+                              Block / Close
+                            </Button>
+                          )}
 
-                      {!hasFinancials && (
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          className="text-muted-foreground hover:text-destructive"
-                          disabled={deleteMutation.isPending}
-                          aria-label={`Delete ${ev.name}`}
-                          onClick={() => openDeleteConfirm(ev)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
+                          {!hasFinancials && (
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              className="text-muted-foreground hover:text-destructive"
+                              disabled={deleteMutation.isPending}
+                              aria-label={`Delete ${ev.name}`}
+                              onClick={() => openDeleteConfirm(ev)}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                        </>
                       )}
                     </div>
                   </div>

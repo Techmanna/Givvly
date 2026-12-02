@@ -27,69 +27,215 @@ import {
   Settings,
   Truck,
   TrendingUp,
+  KeyRound,
 } from "lucide-react";
+import { hasAdminPermission, type AdminPermission } from "@givvly/contracts";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
 import { BrandLogo } from "@/components/shared/BrandLogo";
+import {
+  AdminAccessDeniedCard,
+  AdminPermissionProvider,
+  useAdminPermissions,
+} from "../permissions";
+
+type NavItem = {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  requiredPermission: AdminPermission;
+  badge?: string;
+};
 
 type NavGroup = {
   title: string;
-  items: Array<{
-    href: string;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-    badge?: string;
-  }>;
+  items: NavItem[];
 };
 
 const NAV_GROUPS: NavGroup[] = [
   {
     title: "OPERATIONS",
     items: [
-      { href: "/admin", label: "Executive Overview", icon: LayoutDashboard },
-      { href: "/admin/orders", label: "Orders & Shipping", icon: ShoppingBag, badge: "Live" },
-      { href: "/admin/shipping", label: "Shipping Zones", icon: Truck },
-      { href: "/admin/products", label: "Gifts & Combos", icon: Package },
-      { href: "/admin/events", label: "Celebrations", icon: Share },
+      {
+        href: "/admin",
+        label: "Executive Overview",
+        icon: LayoutDashboard,
+        requiredPermission: "overview:read",
+      },
+      {
+        href: "/admin/orders",
+        label: "Orders & Shipping",
+        icon: ShoppingBag,
+        requiredPermission: "orders:read",
+        badge: "Live",
+      },
+      {
+        href: "/admin/shipping",
+        label: "Shipping Zones",
+        icon: Truck,
+        requiredPermission: "shipping:read",
+      },
+      {
+        href: "/admin/products",
+        label: "Gifts & Combos",
+        icon: Package,
+        requiredPermission: "products:read",
+      },
+      {
+        href: "/admin/events",
+        label: "Celebrations",
+        icon: Share,
+        requiredPermission: "events:read",
+      },
     ],
   },
   {
     title: "FINANCIAL LEDGER",
     items: [
-      { href: "/admin/payments", label: "Payment Inflow", icon: CreditCard },
-      { href: "/admin/payouts", label: "Bank Payouts", icon: Building2 },
-      { href: "/admin/ledger", label: "Dual-Entry Ledger", icon: BookOpen },
-      { href: "/admin/pnl", label: "P&L & Margins", icon: TrendingUp },
+      {
+        href: "/admin/payments",
+        label: "Payment Inflow",
+        icon: CreditCard,
+        requiredPermission: "payments:read",
+      },
+      {
+        href: "/admin/payouts",
+        label: "Bank Payouts",
+        icon: Building2,
+        requiredPermission: "payouts:read",
+      },
+      {
+        href: "/admin/ledger",
+        label: "Dual-Entry Ledger",
+        icon: BookOpen,
+        requiredPermission: "ledger:read",
+      },
+      {
+        href: "/admin/pnl",
+        label: "P&L & Margins",
+        icon: TrendingUp,
+        requiredPermission: "pnl:read",
+      },
     ],
   },
   {
     title: "GOVERNANCE",
     items: [
-      { href: "/admin/users", label: "User Accounts", icon: Users },
-      { href: "/admin/audit-logs", label: "Audit Logs", icon: ShieldCheck },
-      { href: "/admin/moderation", label: "Moderation Queue", icon: Shield },
-      { href: "/admin/disputes", label: "Disputes & Claims", icon: AlertCircle },
-      { href: "/admin/vendors", label: "Vendors", icon: Store },
-      { href: "/admin/settings", label: "Platform Settings", icon: Settings },
+      {
+        href: "/admin/users",
+        label: "User Accounts",
+        icon: Users,
+        requiredPermission: "users:read",
+      },
+      {
+        href: "/admin/roles",
+        label: "Roles & Staff",
+        icon: KeyRound,
+        requiredPermission: "roles:read",
+      },
+      {
+        href: "/admin/audit-logs",
+        label: "Audit Logs",
+        icon: ShieldCheck,
+        requiredPermission: "audit:read",
+      },
+      {
+        href: "/admin/moderation",
+        label: "Moderation Queue",
+        icon: Shield,
+        requiredPermission: "moderation:read",
+      },
+      {
+        href: "/admin/disputes",
+        label: "Disputes & Claims",
+        icon: AlertCircle,
+        requiredPermission: "disputes:read",
+      },
+      {
+        href: "/admin/vendors",
+        label: "Vendors",
+        icon: Store,
+        requiredPermission: "vendors:read",
+      },
+      {
+        href: "/admin/settings",
+        label: "Platform Settings",
+        icon: Settings,
+        requiredPermission: "settings:read",
+      },
     ],
   },
 ];
+
+function getRequiredPermissionForPath(pathname: string): AdminPermission | null {
+  if (pathname === "/admin") {
+    return "overview:read";
+  }
+  const allItems = NAV_GROUPS.flatMap((g) => g.items).filter(
+    (item) => item.href !== "/admin"
+  );
+  // Match longest prefix first
+  allItems.sort((a, b) => b.href.length - a.href.length);
+  const match = allItems.find(
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
+  );
+  return match?.requiredPermission ?? null;
+}
 
 export function AdminShell({
   children,
   userName = "Administrator",
   userEmail = "",
+  userPermissions,
+  adminRoleName,
 }: {
   children: React.ReactNode;
   userName?: string;
   userEmail?: string;
+  userPermissions?: string[];
+  adminRoleName?: string;
+}) {
+  return (
+    <AdminPermissionProvider
+      permissions={userPermissions}
+      adminRoleName={adminRoleName}
+    >
+      <AdminShellInner userName={userName} userEmail={userEmail}>
+        {children}
+      </AdminShellInner>
+    </AdminPermissionProvider>
+  );
+}
+
+function AdminShellInner({
+  children,
+  userName,
+  userEmail,
+}: {
+  children: React.ReactNode;
+  userName: string;
+  userEmail: string;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const clearAuth = useAuthStore((s) => s.clear);
+  const { permissions, adminRoleName } = useAdminPermissions();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const visibleNavGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) =>
+      hasAdminPermission(permissions, item.requiredPermission)
+    ),
+  })).filter((group) => group.items.length > 0);
+
+  const firstAllowedHref = visibleNavGroups[0]?.items[0]?.href ?? "/dashboard";
+  const requiredPathPermission = getRequiredPermissionForPath(pathname);
+  const isRouteAllowed =
+    !requiredPathPermission ||
+    hasAdminPermission(permissions, requiredPathPermission);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -133,7 +279,7 @@ export function AdminShell({
 
           {/* Navigation Groups (independent internal scroll) */}
           <nav className="flex-1 space-y-6 overflow-y-auto px-4 py-6">
-            {NAV_GROUPS.map((group) => (
+            {visibleNavGroups.map((group) => (
               <div key={group.title} className="space-y-1.5">
                 <p className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80">
                   {group.title}
@@ -201,8 +347,8 @@ export function AdminShell({
                 {userEmail}
               </p>
             </div>
-            <Badge variant="outline" className="text-[9px] uppercase">
-              Staff
+            <Badge variant="outline" className="max-w-[92px] truncate text-[9px] uppercase">
+              {adminRoleName}
             </Badge>
           </div>
 
@@ -257,7 +403,7 @@ export function AdminShell({
               </div>
 
               <nav className="mt-4 space-y-6 overflow-y-auto">
-                {NAV_GROUPS.map((group) => (
+                {visibleNavGroups.map((group) => (
                   <div key={group.title} className="space-y-1">
                     <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                       {group.title}
@@ -370,7 +516,14 @@ export function AdminShell({
 
         {/* Main Body */}
         <main className="flex-1 px-4 py-8 sm:px-8 max-w-7xl w-full mx-auto">
-          {children}
+          {isRouteAllowed ? (
+            children
+          ) : (
+            <AdminAccessDeniedCard
+              requiredPermission={requiredPathPermission ?? undefined}
+              fallbackHref={firstAllowedHref}
+            />
+          )}
         </main>
       </div>
     </div>

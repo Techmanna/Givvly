@@ -5,6 +5,7 @@ import { AuthService } from "./auth.service";
 import { AuthController } from "./auth.controller";
 import { JwtAuthGuard } from "@/common/guards/jwt-auth.guard";
 import { RolesGuard } from "@/common/guards/roles.guard";
+import { PermissionsGuard } from "@/common/guards/permissions.guard";
 import { EmailService } from "../notifications/email.service";
 
 @Global()
@@ -19,9 +20,9 @@ import { EmailService } from "../notifications/email.service";
       inject: [ConfigService],
     }),
   ],
-  providers: [AuthService, JwtAuthGuard, RolesGuard, EmailService],
+  providers: [AuthService, JwtAuthGuard, RolesGuard, PermissionsGuard, EmailService],
   controllers: [AuthController],
-  exports: [AuthService, JwtModule, JwtAuthGuard, RolesGuard, EmailService],
+  exports: [AuthService, JwtModule, JwtAuthGuard, RolesGuard, PermissionsGuard, EmailService],
 })
 export class AuthModule {}
 

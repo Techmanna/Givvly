@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/format";
 import { useAdminPayouts, useRetryAdminPayout } from "../hooks/useAdmin";
+import { useAdminPermissions } from "../permissions";
 import type { AdminPayoutDetail } from "../types";
 import {
   buildDailyVolumeSeries,
@@ -32,6 +33,8 @@ const STATUS_FILTERS = ["ALL", "SENT", "PENDING", "FAILED"] as const;
 const PAGE_SIZE = 10;
 
 export function PayoutManagementView() {
+  const { can } = useAdminPermissions();
+  const canApprovePayouts = can("payouts:approve");
   const payoutsQuery = useAdminPayouts();
   const retryPayoutMutation = useRetryAdminPayout();
 
@@ -289,7 +292,7 @@ export function PayoutManagementView() {
                     <Eye className="mr-1.5 h-3.5 w-3.5" />
                     Details
                   </Button>
-                  {payout.status === "FAILED" && (
+                  {canApprovePayouts && payout.status === "FAILED" && (
                     <Button
                       type="button"
                       size="sm"
@@ -394,7 +397,7 @@ export function PayoutManagementView() {
                 )}
               </div>
 
-              {selectedPayout.status === "FAILED" && (
+              {canApprovePayouts && selectedPayout.status === "FAILED" && (
                 <div className="flex justify-end">
                   <Button
                     type="button"

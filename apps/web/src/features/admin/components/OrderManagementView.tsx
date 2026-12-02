@@ -29,6 +29,7 @@ import {
   useAdminOrders,
   useUpdateAdminOrderStatus,
 } from "../hooks/useAdmin";
+import { useAdminPermissions } from "../permissions";
 
 const STATUS_FILTERS: Array<OrderStatus | "ALL"> = [
   "ALL",
@@ -40,6 +41,8 @@ const STATUS_FILTERS: Array<OrderStatus | "ALL"> = [
 ];
 
 export function OrderManagementView() {
+  const { can } = useAdminPermissions();
+  const canUpdateStatus = can("orders:update_status");
   const ordersQuery = useAdminOrders();
   const updateStatusMutation = useUpdateAdminOrderStatus();
 
@@ -245,7 +248,7 @@ export function OrderManagementView() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        {canPack && (
+                        {canUpdateStatus && canPack && (
                           <Button
                             size="sm"
                             onClick={() =>
@@ -259,7 +262,7 @@ export function OrderManagementView() {
                           </Button>
                         )}
 
-                        {canShip && (
+                        {canUpdateStatus && canShip && (
                           <Button
                             size="sm"
                             onClick={() =>
@@ -273,7 +276,7 @@ export function OrderManagementView() {
                           </Button>
                         )}
 
-                        {canDeliver && (
+                        {canUpdateStatus && canDeliver && (
                           <Button
                             size="sm"
                             onClick={() =>

@@ -6,16 +6,18 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { Role } from "@prisma/client";
-import { Roles } from "../../common/decorators/auth.decorator";
+import { Roles, RequirePermissions } from "../../common/decorators/auth.decorator";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { RolesGuard } from "../../common/guards/roles.guard";
+import { PermissionsGuard } from "../../common/guards/permissions.guard";
 import { AuditService } from "./audit.service";
 
 @ApiTags("Admin Audit Logs")
 @ApiBearerAuth()
 @ApiCookieAuth("givvly_at")
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 @Roles(Role.ADMIN)
+@RequirePermissions("audit:read")
 @Controller("admin/audit-logs")
 export class AuditController {
   constructor(private readonly auditService: AuditService) {}

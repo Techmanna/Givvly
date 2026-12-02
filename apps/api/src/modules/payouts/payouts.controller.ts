@@ -16,14 +16,15 @@ import {
   ApiCookieAuth,
 } from "@nestjs/swagger";
 import { PayoutsService } from "./payouts.service";
-import { CurrentUser, Roles } from "@/common/decorators/auth.decorator";
+import { CurrentUser, Roles, RequirePermissions } from "@/common/decorators/auth.decorator";
 import { JwtAuthGuard } from "@/common/guards/jwt-auth.guard";
 import { RolesGuard } from "@/common/guards/roles.guard";
+import { PermissionsGuard } from "@/common/guards/permissions.guard";
 import { PayoutStatus, Role } from "@prisma/client";
 
 @ApiTags("Payouts & Host Transfers")
 @Controller()
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 @ApiBearerAuth()
 @ApiCookieAuth("givvly_at")
 export class PayoutsController {
@@ -53,6 +54,7 @@ export class PayoutsController {
   }
 
   @Roles(Role.ADMIN)
+  @RequirePermissions("payouts:read")
   @Get("admin/payouts")
   @ApiOperation({ summary: "List all platform host payouts with status filters (Admin)" })
   @ApiOkResponse({ description: "All host payouts." })
@@ -61,6 +63,7 @@ export class PayoutsController {
   }
 
   @Roles(Role.ADMIN)
+  @RequirePermissions("payouts:approve")
   @Post("admin/payouts/:id/retry")
   @ApiOperation({ summary: "Manually re-trigger a failed host payout transfer (Admin)" })
   @ApiParam({ name: "id", description: "Payout record UUID" })

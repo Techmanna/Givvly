@@ -18,6 +18,7 @@ import {
 } from "./vendor-pricing.util";
 import {
   Prisma,
+  Role,
   OrderStatus,
   PaymentStatus,
   DisputeStatus,
@@ -27,6 +28,11 @@ import {
   Direction,
   Channel,
 } from "@prisma/client";
+import {
+  ADMIN_PERMISSIONS,
+  DEFAULT_CUSTOMER_REP_PERMISSIONS,
+  SUPER_ADMIN_WILDCARD,
+} from "../../common/permissions/admin-permissions";
 import {
   CreateProductDto,
   UpdateProductDto,
@@ -48,6 +54,11 @@ import type {
   UpdateShippingZoneDto,
 } from "./dto/admin-shipping.dto";
 import type { UpdateAdminEventStatusDto } from "./dto/admin-events.dto";
+import type {
+  CreateAdminRoleDto,
+  UpdateAdminRoleDto,
+  AssignUserAdminRoleDto,
+} from "./dto/admin-roles.dto";
 
 @Injectable()
 export class AdminService {
@@ -945,6 +956,15 @@ export class AdminService {
           name: true,
           phone: true,
           role: true,
+          adminRoleId: true,
+          adminRole: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              isSystem: true,
+            },
+          },
           status: true,
           emailVerifiedAt: true,
           kycTier: true,
@@ -975,6 +995,16 @@ export class AdminService {
         name: true,
         phone: true,
         role: true,
+        adminRoleId: true,
+        adminRole: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            isSystem: true,
+            permissions: true,
+          },
+        },
         status: true,
         emailVerifiedAt: true,
         lastLoginAt: true,
@@ -3221,5 +3251,318 @@ export class AdminService {
       eventLifecycle: { autoArchiveEnabled, archiveAfterHours },
       updatedAt: saved.updatedAt,
     };
+  }
+
+  // ==================== ROLES & PERMISSIONS (RBAC) ====================
+
+  private slugifyRoleName(name: string): string {
+    return (
+      name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 60) || "custom-role"
+    );
+  }
+
+  async ensureDefaultAdminRoles() {
+    await this.prisma.adminRole.upsert({
+      where: { slug: "super-admin" },
+      update: {},
+      create: {
+        name: "Super Admin",
+        slug: "super-admin",
+        description:
+          "Full unrestricted access across all Givvly admin operations and settings.",
+        permissions: [SUPER_ADMIN_WILDCARD],
+        isSystem: true,
+      },
+    });
+
+    await this.prisma.adminRole.upsert({
+      where: { slug: "customer-rep" },
+      update: {},
+      create: {
+        name: "Customer Rep (Read-Only)",
+        slug: "customer-rep",
+        description:
+          "Read-only support access for inspecting orders, customers, celebrations, disputes, and payments.",
+        permissions: [...DEFAULT_CUSTOMER_REP_PERMISSIONS],
+        isSystem: false,
+      },
+    });
+  }
+
+  getPermissionCatalog() {
+    return {
+      permissions: ADMIN_PERMISSIONS,
+    };
+  }
+
+  async listAdminRoles() {
+    await this.ensureDefaultAdminRoles();
+
+    const [roles, staffUsers] = await Promise.all([
+      this.prisma.adminRole.findMany({
+        orderBy: [{ isSystem: "desc" }, { createdAt: "asc" }],
+        include: {
+          _count: {
+            select: { users: true },
+          },
+        },
+      }),
+      this.prisma.user.findMany({
+        where: { role: Role.ADMIN },
+        orderBy: { createdAt: "asc" },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          status: true,
+          role: true,
+          adminRoleId: true,
+          lastLoginAt: true,
+          createdAt: true,
+          adminRole: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              isSystem: true,
+              permissions: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      roles: roles.map((r) => ({
+        id: r.id,
+        name: r.name,
+        slug: r.slug,
+        description: r.description,
+        permissions: r.permissions,
+        isSystem: r.isSystem,
+        userCount: r._count.users,
+        createdAt: r.createdAt,
+        updatedAt: r.updatedAt,
+      })),
+      staffUsers,
+    };
+  }
+
+  async createAdminRole(dto: CreateAdminRoleDto, adminId: string) {
+    await this.ensureDefaultAdminRoles();
+
+    const baseSlug = this.slugifyRoleName(dto.name);
+    let slug = baseSlug;
+    let suffix = 2;
+    while (
+      await this.prisma.adminRole.findUnique({
+        where: { slug },
+        select: { id: true },
+      })
+    ) {
+      slug = `${baseSlug}-${suffix++}`;
+    }
+
+    const existingName = await this.prisma.adminRole.findUnique({
+      where: { name: dto.name },
+      select: { id: true },
+    });
+    if (existingName) {
+      throw new ConflictException(`A role named "${dto.name}" already exists`);
+    }
+
+    const created = await this.prisma.adminRole.create({
+      data: {
+        name: dto.name,
+        slug,
+        description: dto.description ?? null,
+        permissions: dto.permissions,
+        isSystem: false,
+      },
+      include: {
+        _count: { select: { users: true } },
+      },
+    });
+
+    await this.logAudit(adminId, "ADMIN_ROLE_CREATED", "AdminRole", created.id, {
+      name: created.name,
+      slug: created.slug,
+      permissions: created.permissions,
+    });
+
+    return {
+      ...created,
+      userCount: created._count.users,
+    };
+  }
+
+  async updateAdminRole(id: string, dto: UpdateAdminRoleDto, adminId: string) {
+    const existing = await this.prisma.adminRole.findUnique({
+      where: { id },
+    });
+    if (!existing) {
+      throw new NotFoundException(`Admin role '${id}' not found`);
+    }
+
+    if (existing.isSystem) {
+      throw new BadRequestException(
+        "System roles (Super Admin) cannot be edited or restricted"
+      );
+    }
+
+    if (dto.name && dto.name !== existing.name) {
+      const duplicate = await this.prisma.adminRole.findUnique({
+        where: { name: dto.name },
+        select: { id: true },
+      });
+      if (duplicate) {
+        throw new ConflictException(`A role named "${dto.name}" already exists`);
+      }
+    }
+
+    const updated = await this.prisma.adminRole.update({
+      where: { id },
+      data: {
+        ...(dto.name !== undefined ? { name: dto.name } : {}),
+        ...(dto.description !== undefined ? { description: dto.description } : {}),
+        ...(dto.permissions !== undefined ? { permissions: dto.permissions } : {}),
+      },
+      include: {
+        _count: { select: { users: true } },
+      },
+    });
+
+    await this.logAudit(adminId, "ADMIN_ROLE_UPDATED", "AdminRole", updated.id, {
+      before: {
+        name: existing.name,
+        permissions: existing.permissions,
+      },
+      after: {
+        name: updated.name,
+        permissions: updated.permissions,
+      },
+    });
+
+    return {
+      ...updated,
+      userCount: updated._count.users,
+    };
+  }
+
+  async deleteAdminRole(id: string, adminId: string) {
+    const existing = await this.prisma.adminRole.findUnique({
+      where: { id },
+      include: {
+        _count: { select: { users: true } },
+      },
+    });
+    if (!existing) {
+      throw new NotFoundException(`Admin role '${id}' not found`);
+    }
+    if (existing.isSystem) {
+      throw new BadRequestException("System roles cannot be deleted");
+    }
+    if (existing._count.users > 0) {
+      throw new ConflictException(
+        `Cannot delete "${existing.name}" while ${existing._count.users} staff member(s) are assigned to it. Reassign them first.`
+      );
+    }
+
+    await this.prisma.adminRole.delete({ where: { id } });
+
+    await this.logAudit(adminId, "ADMIN_ROLE_DELETED", "AdminRole", id, {
+      name: existing.name,
+      slug: existing.slug,
+    });
+
+    return { deleted: true, id };
+  }
+
+  async assignUserAdminRole(
+    userId: string,
+    dto: AssignUserAdminRoleDto,
+    adminId: string
+  ) {
+    if (userId === adminId) {
+      throw new BadRequestException(
+        "You cannot change your own admin role assignment"
+      );
+    }
+
+    const target = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        adminRoleId: true,
+      },
+    });
+    if (!target) {
+      throw new NotFoundException(`User '${userId}' not found`);
+    }
+
+    let nextRole: Role = Role.USER;
+    let nextAdminRoleId: string | null = null;
+    let assignedRoleName: string | null = null;
+
+    if (dto.role === "ADMIN") {
+      if (!dto.adminRoleId) {
+        throw new BadRequestException(
+          "An Admin Role must be selected when granting admin access"
+        );
+      }
+      const adminRole = await this.prisma.adminRole.findUnique({
+        where: { id: dto.adminRoleId },
+        select: { id: true, name: true },
+      });
+      if (!adminRole) {
+        throw new NotFoundException(`Admin role '${dto.adminRoleId}' not found`);
+      }
+      nextRole = Role.ADMIN;
+      nextAdminRoleId = adminRole.id;
+      assignedRoleName = adminRole.name;
+    }
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        role: nextRole,
+        adminRoleId: nextAdminRoleId,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+        adminRoleId: true,
+        adminRole: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            isSystem: true,
+            permissions: true,
+          },
+        },
+      },
+    });
+
+    await this.logAudit(adminId, "ADMIN_USER_ROLE_ASSIGNED", "User", userId, {
+      targetEmail: target.email,
+      previousRole: target.role,
+      previousAdminRoleId: target.adminRoleId,
+      nextRole,
+      nextAdminRoleId,
+      assignedRoleName,
+    });
+
+    return updated;
   }
 }
