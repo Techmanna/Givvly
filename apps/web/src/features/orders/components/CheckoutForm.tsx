@@ -43,6 +43,10 @@ import { useAuthStore } from "@/stores/auth-store";
 import { PaymentGatewayModal } from "./PaymentGatewayModal";
 import { openGatewayCheckout } from "@/features/gifts/monnify";
 import { verifyOrderPayment } from "../api";
+import {
+  detectNigerianNetwork,
+  normalizeNigerianPhoneDigits,
+} from "../utils/nigerian-network";
 import { directCheckoutSchema } from "../schemas";
 import { useCreateDirectOrder, useOrdersList } from "../hooks/useOrders";
 import { createSingleProductWhatsAppLink } from "@/lib/whatsapp";
@@ -217,6 +221,9 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
   const [multiPhoneMode, setMultiPhoneMode] = React.useState<boolean>(false);
   const [sendRecipientSms, setSendRecipientSms] = React.useState<boolean>(false);
   const [extraPhonesInput, setExtraPhonesInput] = React.useState<string>("");
+  const [manualNetworkOverride, setManualNetworkOverride] =
+    React.useState<boolean>(false);
+  const lastPhonePrefixRef = React.useRef<string>("");
 
   React.useEffect(() => {
     if (product?.digitalKind === "DATA" || productSlug.includes("data")) {
@@ -319,6 +326,24 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
     useWatch({ control: form.control, name: "recipientName" });
   const watchedPhone =
     useWatch({ control: form.control, name: "recipientPhone" });
+  const detectedNetwork = React.useMemo(
+    () => (isVtuProduct ? detectNigerianNetwork(watchedPhone || "") : null),
+    [isVtuProduct, watchedPhone]
+  );
+
+  React.useEffect(() => {
+    if (!isVtuProduct) return;
+    const prefix = normalizeNigerianPhoneDigits(watchedPhone || "").slice(0, 5);
+    if (prefix !== lastPhonePrefixRef.current) {
+      lastPhonePrefixRef.current = prefix;
+      setManualNetworkOverride(false);
+      if (detectedNetwork) {
+        setSelectedProvider(detectedNetwork);
+      }
+    } else if (detectedNetwork && !manualNetworkOverride) {
+      setSelectedProvider(detectedNetwork);
+    }
+  }, [isVtuProduct, watchedPhone, detectedNetwork, manualNetworkOverride]);
   const watchedStreet =
     useWatch({ control: form.control, name: "street" });
   const watchedCity =
@@ -709,12 +734,87 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
             </CardHeader>
 
             <CardContent className="space-y-5">
-              {/* 1. Network Provider Selection (Cached from BillSpot /partner/vtu/providers) */}
+              {/* 1. Recipient Phone Number (Auto-detects Nigerian Network) */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <Label
+                    htmlFor="vtuRecipientPhone"
+                    className="text-xs font-semibold uppercase tracking-wider text-ink-muted"
+                  >
+                    1. Recipient Phone Number (NG) *
+                  </Label>
+                  {detectedNetwork && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
+                      <Check className="h-3 w-3" />
+                      {manualNetworkOverride
+                        ? `Detected ${detectedNetwork.toUpperCase()} (Overridden)`
+                        : `Auto-detected: ${detectedNetwork.toUpperCase()}`}
+                    </span>
+                  )}
+                </div>
+
+                <Input
+                  id="vtuRecipientPhone"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="08031234567"
+                  {...form.register("recipientPhone")}
+                />
+                {form.formState.errors.recipientPhone && (
+                  <p role="alert" className="text-xs text-danger">
+                    {form.formState.errors.recipientPhone.message}
+                  </p>
+                )}
+
+                {recentPhoneHistory.length > 0 && (
+                  <div className="pt-1">
+                    <p className="mb-1.5 flex items-center gap-1 text-[11px] font-medium text-ink-muted">
+                      <Clock className="h-3 w-3 text-primary" />
+                      <span>Recent numbers (tap to auto-fill &amp; detect network):</span>
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {recentPhoneHistory.map((item) => {
+                        const isSelected = watchedPhone === item.phone;
+                        return (
+                          <button
+                            key={item.phone}
+                            type="button"
+                            onClick={() => {
+                              form.setValue("recipientPhone", item.phone, {
+                                shouldValidate: true,
+                              });
+                              if (item.name && !form.getValues("recipientName")) {
+                                form.setValue("recipientName", item.name);
+                              }
+                            }}
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] transition ${isSelected
+                                ? "border-primary bg-primary/10 font-semibold text-primary"
+                                : "border-border bg-surface-subtle text-ink hover:border-primary/40"
+                              }`}
+                          >
+                            <span className="font-mono">{item.phone}</span>
+                            {item.name && (
+                              <span className="text-ink-muted">
+                                • {item.name}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 2. Network Provider Selection (Auto-selected from phone prefix, editable for ported numbers) */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                    1. Select Network Provider
+                    2. Network Provider
                   </Label>
+                  <span className="text-[11px] text-ink-muted">
+                    Tap to change if number is ported
+                  </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -725,7 +825,15 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
                       <button
                         key={prov.id}
                         type="button"
-                        onClick={() => setSelectedProvider(prov.slug)}
+                        onClick={() => {
+                          setSelectedProvider(prov.slug);
+                          setManualNetworkOverride(
+                            Boolean(
+                              detectedNetwork &&
+                                detectedNetwork !== prov.slug.toLowerCase()
+                            )
+                          );
+                        }}
                         className={`relative flex items-center gap-2.5 rounded-xl border p-3 text-left transition-all ${isSelected
                             ? "border-primary bg-primary/10 ring-1 ring-primary"
                             : "border-border bg-card hover:border-primary/40"
@@ -753,11 +861,11 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
                 </div>
               </div>
 
-              {/* 2. Airtime Amount or Data Bundle Plan Selection */}
+              {/* 3. Airtime Amount or Data Bundle Plan Selection */}
               {vtuType === "airtime" ? (
                 <div className="space-y-3">
                   <Label className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                    2. Choose Airtime Top-Up Amount (NGN)
+                    3. Choose Airtime Top-Up Amount (NGN)
                   </Label>
                   <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
                     {AIRTIME_PRESETS_NAIRA.map((preset) => {
@@ -814,7 +922,7 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Label className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                      2. Select {selectedProvider.toUpperCase()} Data Plan (
+                      3. Select {selectedProvider.toUpperCase()} Data Plan (
                       {filteredPlans.length} plans available)
                     </Label>
                     <div className="relative w-full sm:w-64">
@@ -938,63 +1046,63 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
                 pastOrders={pastOrders}
               />
             )}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="recipientPhone">
-                  {isVtuProduct
-                    ? "Primary recipient phone (NG) *"
-                    : "Recipient phone (NG) *"}
-                </Label>
-                <Input
-                  id="recipientPhone"
-                  placeholder="08031234567"
-                  {...form.register("recipientPhone")}
-                />
-                {form.formState.errors.recipientPhone && (
-                  <p role="alert" className="text-xs text-danger">
-                    {form.formState.errors.recipientPhone.message}
-                  </p>
-                )}
-
-                {recentPhoneHistory.length > 0 && (
-                  <div className="pt-1.5">
-                    <p className="mb-1.5 flex items-center gap-1 text-[11px] font-medium text-ink-muted">
-                      <Clock className="h-3 w-3 text-primary" />
-                      <span>Sent to in the past (click to use):</span>
+            <div className={isVtuProduct ? "grid gap-4" : "grid gap-4 sm:grid-cols-2"}>
+              {!isVtuProduct && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="recipientPhone">
+                    Recipient phone (NG) *
+                  </Label>
+                  <Input
+                    id="recipientPhone"
+                    placeholder="08031234567"
+                    {...form.register("recipientPhone")}
+                  />
+                  {form.formState.errors.recipientPhone && (
+                    <p role="alert" className="text-xs text-danger">
+                      {form.formState.errors.recipientPhone.message}
                     </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {recentPhoneHistory.map((item) => {
-                        const isSelected = watchedPhone === item.phone;
-                        return (
-                          <button
-                            key={item.phone}
-                            type="button"
-                            onClick={() => {
-                              form.setValue("recipientPhone", item.phone, {
-                                shouldValidate: true,
-                              });
-                              if (item.name && !form.getValues("recipientName")) {
-                                form.setValue("recipientName", item.name);
-                              }
-                            }}
-                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] transition ${isSelected
-                                ? "border-primary bg-primary/10 font-semibold text-primary"
-                                : "border-border bg-surface-subtle text-ink hover:border-primary/40"
-                              }`}
-                          >
-                            <span className="font-mono">{item.phone}</span>
-                            {item.name && (
-                              <span className="text-ink-muted">
-                                • {item.name}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
+                  )}
+
+                  {recentPhoneHistory.length > 0 && (
+                    <div className="pt-1.5">
+                      <p className="mb-1.5 flex items-center gap-1 text-[11px] font-medium text-ink-muted">
+                        <Clock className="h-3 w-3 text-primary" />
+                        <span>Sent to in the past (click to use):</span>
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {recentPhoneHistory.map((item) => {
+                          const isSelected = watchedPhone === item.phone;
+                          return (
+                            <button
+                              key={item.phone}
+                              type="button"
+                              onClick={() => {
+                                form.setValue("recipientPhone", item.phone, {
+                                  shouldValidate: true,
+                                });
+                                if (item.name && !form.getValues("recipientName")) {
+                                  form.setValue("recipientName", item.name);
+                                }
+                              }}
+                              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] transition ${isSelected
+                                  ? "border-primary bg-primary/10 font-semibold text-primary"
+                                  : "border-border bg-surface-subtle text-ink hover:border-primary/40"
+                                }`}
+                            >
+                              <span className="font-mono">{item.phone}</span>
+                              {item.name && (
+                                <span className="text-ink-muted">
+                                  • {item.name}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
 
               <div className="space-y-1.5">
                 <Label htmlFor="recipientName">
