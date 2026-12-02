@@ -21,6 +21,8 @@ export type CuratedBoxBundle = {
   boxSlug: string;
   boxName: string;
   boxPriceKobo: number;
+  boxVariantId?: string;
+  boxVariantName?: string;
   boxImageUrl?: string;
   items: CuratedBoxBundleItem[];
   giftNote?: string;
@@ -304,6 +306,8 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
       qty: 1,
       inStock: true,
       isDigital: false,
+      variantId: bundle.boxVariantId,
+      variantName: bundle.boxVariantName,
       curatedBox: bundle,
     };
     const nextItems = [...currentItems, newItem];

@@ -270,4 +270,69 @@ describe("CurateBoxWizard", () => {
     expect(screen.getByText(/0 of 10 items|1 of 10 items/i)).toBeInTheDocument();
     expect(screen.getByText("1 of 10 items")).toBeInTheDocument();
   });
+
+  it("supports selecting Gift Box variants (colors/sizes) in Step 1 and carries variant price into the bag", async () => {
+    const user = userEvent.setup();
+    window.localStorage.clear();
+    const productsWithBoxVariants: CatalogProduct[] = [
+      {
+        ...smallBox,
+        variants: [
+          {
+            id: "box_var_ivory",
+            name: "Ivory & Gold",
+            priceKobo: 1_200_000,
+            stock: 20,
+            active: true,
+          },
+          {
+            id: "box_var_crimson",
+            name: "Crimson Velvet",
+            priceKobo: 1_800_000,
+            stock: 15,
+            active: true,
+          },
+        ],
+      },
+      largeBox,
+      itemCandle,
+      itemPerfume,
+      itemChocolate,
+      itemLargeThrow,
+    ];
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <CurateBoxWizard initialProducts={productsWithBoxVariants} />
+      </QueryClientProvider>,
+    );
+
+    // Choose Crimson Velvet variant on Step 1 before selecting the box
+    await user.click(screen.getByRole("button", { name: "Crimson Velvet" }));
+    const selectButtons = screen.getAllByRole("button", { name: /Select This Box/i });
+    await user.click(selectButtons[0]!);
+
+    // Selected variant should show in Step 2 summary
+    expect(screen.getByText("Crimson Velvet")).toBeInTheDocument();
+
+    // Add 3 items (Candle 1.5m + Perfume 3.5m + Chocolate 1.0m = 6.0m)
+    const addButtons = screen.getAllByRole("button", { name: /^Add to Box$/i });
+    await user.click(addButtons[0]!);
+    await user.click(addButtons[1]!);
+    await user.click(addButtons[2]!);
+
+    await user.click(screen.getByRole("button", { name: /Review & Personalize/i }));
+    await user.click(
+      screen.getByRole("button", { name: /Add Curated Box to Shopping Bag/i }),
+    );
+
+    const bagState = useCartStore.getState();
+    expect(bagState.items).toHaveLength(1);
+    expect(bagState.items[0]?.curatedBox?.boxVariantId).toBe("box_var_crimson");
+    expect(bagState.items[0]?.curatedBox?.boxVariantName).toBe("Crimson Velvet");
+    expect(bagState.items[0]?.curatedBox?.boxPriceKobo).toBe(1_800_000);
+    // 1,800,000 (Crimson Velvet box) + 1,500,000 + 3,000,000 + 1,000,000 = 7,300,000
+    expect(bagState.items[0]?.priceKobo).toBe(7_300_000);
+  });
 });

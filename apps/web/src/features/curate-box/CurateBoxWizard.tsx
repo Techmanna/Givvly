@@ -207,14 +207,34 @@ export function CurateBoxWizard({
     });
   }, [giftItems, activeCategory, searchQuery]);
 
+  const getChosenVariant = React.useCallback(
+    (product: CatalogProduct): ProductVariant | undefined => {
+      const active = getActiveVariants(product);
+      if (active.length === 0) return undefined;
+      const chosenId = selectedVariants[product.id];
+      return active.find((v) => v.id === chosenId) ?? active[0];
+    },
+    [selectedVariants],
+  );
+
+  const selectedBoxVariant = React.useMemo(
+    () => (selectedBox ? getChosenVariant(selectedBox) : undefined),
+    [selectedBox, getChosenVariant],
+  );
+
+  const effectiveBoxPriceKobo = selectedBox
+    ? (selectedBoxVariant?.priceKobo ?? selectedBox.priceKobo)
+    : 0;
+
   const pricing = React.useMemo(
     () =>
       calculateCuratedBoxPricing({
         box: selectedBox,
+        boxPriceKobo: selectedBox ? effectiveBoxPriceKobo : undefined,
         items: selectedItems,
         discountRule,
       }),
-    [selectedBox, selectedItems, discountRule],
+    [selectedBox, effectiveBoxPriceKobo, selectedItems, discountRule],
   );
 
   const isOverCapacity =
@@ -224,16 +244,16 @@ export function CurateBoxWizard({
     selectedBox !== null && pricing.meetsMinimum && !isOverCapacity;
 
   const handleSelectBox = (box: CatalogProduct) => {
+    const activeVariants = getActiveVariants(box);
+    if (activeVariants.length > 0 && !selectedVariants[box.id]) {
+      setSelectedVariants((prev) => ({
+        ...prev,
+        [box.id]: activeVariants[0]!.id,
+      }));
+    }
     setSelectedBox(box);
     setAddedBanner(false);
     setStep(2);
-  };
-
-  const getChosenVariant = (product: CatalogProduct): ProductVariant | undefined => {
-    const active = getActiveVariants(product);
-    if (active.length === 0) return undefined;
-    const chosenId = selectedVariants[product.id];
-    return active.find((v) => v.id === chosenId) ?? active[0];
   };
 
   const handleAddItem = (product: CatalogProduct) => {
@@ -344,7 +364,9 @@ export function CurateBoxWizard({
         boxProductId: selectedBox.id,
         boxName: selectedBox.name,
         boxSlug: selectedBox.slug,
-        boxPriceKobo: selectedBox.priceKobo,
+        boxPriceKobo: effectiveBoxPriceKobo,
+        boxVariantId: selectedBoxVariant?.id,
+        boxVariantName: selectedBoxVariant?.name,
         boxImageUrl: selectedBox.imageUrl,
         items: selectedItems.map((i) => ({
           productId: i.productId,
@@ -494,6 +516,7 @@ export function CurateBoxWizard({
                 className="self-start sm:self-auto"
               >
                 Continue with {selectedBox.name}
+                {selectedBoxVariant ? ` (${selectedBoxVariant.name})` : ""}
                 <ArrowRight className="ml-1.5 h-4 w-4" />
               </Button>
             )}
@@ -514,6 +537,11 @@ export function CurateBoxWizard({
               {giftBoxes.map((box) => {
                 const isSelected = selectedBox?.id === box.id;
                 const capacity = getBoxCapacity(box);
+                const activeBoxVariants = getActiveVariants(box);
+                const chosenBoxVariant = getChosenVariant(box);
+                const displayBoxPriceKobo =
+                  chosenBoxVariant?.priceKobo ?? box.priceKobo;
+
                 return (
                   <div
                     key={box.id}
@@ -549,18 +577,54 @@ export function CurateBoxWizard({
                     </div>
 
                     <div className="flex flex-1 flex-col justify-between p-5">
-                      <div className="space-y-2">
-                        <h3 className="font-serif text-lg font-semibold text-foreground">
-                          {box.name}
-                        </h3>
-                        <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                          {box.description}
-                        </p>
+                      <div className="space-y-3">
+                        <div className="space-y-1.5">
+                          <h3 className="font-serif text-lg font-semibold text-foreground">
+                            {box.name}
+                          </h3>
+                          <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                            {box.description}
+                          </p>
+                        </div>
+
+                        {activeBoxVariants.length > 0 && (
+                          <div className="space-y-1.5">
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                              Choose Option
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {activeBoxVariants.map((variant) => {
+                                const isVariantActive =
+                                  chosenBoxVariant?.id === variant.id;
+                                return (
+                                  <button
+                                    key={variant.id}
+                                    type="button"
+                                    onClick={() =>
+                                      setSelectedVariants((prev) => ({
+                                        ...prev,
+                                        [box.id]: variant.id,
+                                      }))
+                                    }
+                                    className={cn(
+                                      "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                                      isVariantActive
+                                        ? "border-primary bg-primary/10 text-primary font-semibold"
+                                        : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                                    )}
+                                  >
+                                    {variant.name}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/60 pt-4">
                         <Money
-                          amountKobo={box.priceKobo}
+                          amountKobo={displayBoxPriceKobo}
                           className="text-base font-bold text-foreground"
                         />
                         <Button
@@ -860,8 +924,13 @@ export function CurateBoxWizard({
                   <p className="font-serif text-base font-semibold text-foreground">
                     {selectedBox.name}
                   </p>
+                  {selectedBoxVariant && (
+                    <p className="text-xs font-medium text-primary">
+                      {selectedBoxVariant.name}
+                    </p>
+                  )}
                   <Money
-                    amountKobo={selectedBox.priceKobo}
+                    amountKobo={effectiveBoxPriceKobo}
                     className="text-xs font-medium text-muted-foreground"
                   />
                 </div>
@@ -1051,8 +1120,13 @@ export function CurateBoxWizard({
                   <h3 className="font-serif text-base font-semibold text-foreground">
                     {selectedBox.name}
                   </h3>
+                  {selectedBoxVariant && (
+                    <p className="text-xs font-medium text-primary">
+                      Option: {selectedBoxVariant.name}
+                    </p>
+                  )}
                   <Money
-                    amountKobo={selectedBox.priceKobo}
+                    amountKobo={effectiveBoxPriceKobo}
                     className="text-sm font-medium text-muted-foreground"
                   />
                 </div>
@@ -1209,7 +1283,10 @@ export function CurateBoxWizard({
                   Box Summary
                 </p>
                 <div className="flex items-center justify-between text-muted-foreground">
-                  <span>Packaging ({selectedBox.name})</span>
+                  <span>
+                    Packaging ({selectedBox.name}
+                    {selectedBoxVariant ? ` — ${selectedBoxVariant.name}` : ""})
+                  </span>
                   <Money amountKobo={pricing.boxPriceKobo} />
                 </div>
                 <div className="flex items-center justify-between text-muted-foreground">

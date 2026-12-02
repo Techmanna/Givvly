@@ -82,14 +82,21 @@ export function findRecommendedBoxUpgrade(
  */
 export function calculateCuratedBoxPricing({
   box,
+  boxPriceKobo: boxPriceOverrideKobo,
   items,
   discountRule,
 }: {
   box: CatalogProduct | null;
+  boxPriceKobo?: number;
   items: CuratedBoxSelectionItem[];
   discountRule?: CuratedBoxDiscountRule | null;
 }): CuratedBoxPricingResult {
-  const boxPriceKobo = box ? box.priceKobo : 0;
+  const boxPriceKobo =
+    boxPriceOverrideKobo !== undefined
+      ? boxPriceOverrideKobo
+      : box
+        ? box.priceKobo
+        : 0;
   const totalItemCount = items.reduce((sum, item) => sum + item.qty, 0);
   const itemsSubtotalKobo = items.reduce(
     (sum, item) => sum + item.unitPriceKobo * item.qty,

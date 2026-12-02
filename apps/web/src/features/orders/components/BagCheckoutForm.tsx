@@ -304,9 +304,12 @@ export function BagCheckoutForm() {
             {
               productId: i.curatedBox.boxProductId,
               productSlug: i.curatedBox.boxSlug,
-              name: i.curatedBox.boxName,
+              name: i.curatedBox.boxVariantName
+                ? `${i.curatedBox.boxName} (${i.curatedBox.boxVariantName})`
+                : i.curatedBox.boxName,
               qty: i.qty,
               unitPriceKobo: i.curatedBox.boxPriceKobo,
+              variantId: i.curatedBox.boxVariantId,
             },
             ...i.curatedBox.items.map((inner) => ({
               productId: inner.productId,
