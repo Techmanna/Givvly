@@ -56,6 +56,13 @@ export interface PaymentGateway {
 
   verifyPayment(reference: string): Promise<PaymentVerifyResult>;
 
+  refundPayment?(params: {
+    reference: string;
+    amountSubunits: number;
+    currency: string;
+    reason?: string;
+  }): Promise<{ providerRefundId?: string; status: string }>;
+
   verifyWebhookSignature(
     headers: Record<string, string | string[] | undefined>,
     rawBody: Buffer | string

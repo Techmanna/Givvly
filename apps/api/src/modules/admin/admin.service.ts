@@ -9,6 +9,7 @@ import {
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { LedgerService } from "../ledger/ledger.service";
 import { SlugService } from "../../common/slug/slug.service";
+import { PaymentGatewayRegistry } from "../../infra/payments/payment-gateway.registry";
 import {
   calculateVendorSellingPrice,
   estimateGatewayFeeKobo,
@@ -58,7 +59,8 @@ export class AdminService {
     private readonly ledger: LedgerService,
     @Optional() slugService?: SlugService,
     @Optional() private readonly notifications?: NotificationsService,
-    @Optional() private readonly emailService?: EmailService
+    @Optional() private readonly emailService?: EmailService,
+    @Optional() private readonly paymentGatewayRegistry?: PaymentGatewayRegistry
   ) {
     this.slugService = slugService ?? new SlugService(this.prisma);
   }
@@ -1402,6 +1404,24 @@ export class AdminService {
       );
     }
 
+    let providerRefundId: string | undefined;
+    if (
+      destination === "ORIGINAL" &&
+      payment.provider !== "GIVVLY_WALLET" &&
+      this.paymentGatewayRegistry
+    ) {
+      const gateway = this.paymentGatewayRegistry.getGateway(payment.provider);
+      if (gateway?.refundPayment) {
+        const refundRes = await gateway.refundPayment({
+          reference: payment.reference,
+          amountSubunits: refundAmount,
+          currency,
+          reason: dto.reason,
+        });
+        providerRefundId = refundRes.providerRefundId;
+      }
+    }
+
     const updatedPayment = await this.prisma.$transaction(async (tx) => {
       // 1. Atomic conditional claim: only transition SUCCESS -> REFUNDED once
       let updatedPayment: any;
@@ -1500,6 +1520,7 @@ export class AdminService {
       await this.logAudit(adminId, "PAYMENT_REFUND", "Payment", payment.id, {
         amountKobo: refundAmount,
         destination,
+        providerRefundId: providerRefundId ?? null,
         orderId: payment.order?.id ?? null,
         orderNumber: payment.order?.number ?? null,
         giftId: (payment as any).gift?.id ?? null,

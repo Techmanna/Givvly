@@ -89,6 +89,25 @@ export class FlutterwaveGateway implements PaymentGateway {
     };
   }
 
+  async refundPayment(params: {
+    reference: string;
+    amountSubunits: number;
+    currency: string;
+    reason?: string;
+  }): Promise<{ providerRefundId?: string; status: string }> {
+    const factor = getCurrencyConfig(params.currency).subunitFactor || 100;
+    const amountMajor = Number((params.amountSubunits / factor).toFixed(2));
+    const res = await this.flutterwaveService.refundTransaction({
+      txRef: params.reference,
+      amountMajor,
+      comments: params.reason,
+    });
+    return {
+      providerRefundId: String(res.id),
+      status: res.status,
+    };
+  }
+
   verifyWebhookSignature(
     headers: Record<string, string | string[] | undefined>,
     _rawBody: Buffer | string

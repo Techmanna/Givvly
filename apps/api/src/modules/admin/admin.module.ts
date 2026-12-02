@@ -5,9 +5,16 @@ import { PrismaModule } from "../../infra/prisma/prisma.module";
 import { LedgerModule } from "../ledger/ledger.module";
 import { AuthModule } from "../auth/auth.module";
 import { NotificationsModule } from "../notifications/notifications.module";
+import { PaymentsInfraModule } from "../../infra/payments/payments-infra.module";
 
 @Module({
-  imports: [PrismaModule, LedgerModule, AuthModule, NotificationsModule],
+  imports: [
+    PrismaModule,
+    LedgerModule,
+    AuthModule,
+    NotificationsModule,
+    PaymentsInfraModule,
+  ],
   controllers: [AdminController],
   providers: [AdminService],
   exports: [AdminService],

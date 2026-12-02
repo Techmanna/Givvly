@@ -180,6 +180,39 @@ export class FlutterwaveService {
     return data;
   }
 
+  async refundTransaction(params: {
+    txRef: string;
+    amountMajor: number;
+    comments?: string;
+  }): Promise<{ id: number | string; status: string }> {
+    if (this.isMock) {
+      this.logger.log(
+        `[MOCK] Flutterwave refund txRef=${params.txRef}, amount=${params.amountMajor}`
+      );
+      return { id: `FLW_MOCK_REFUND_${params.txRef}`, status: "completed" };
+    }
+
+    const tx = await this.verifyTransaction(params.txRef);
+    if (!tx?.id) {
+      throw new Error(
+        `Cannot refund Flutterwave transaction '${params.txRef}': transaction ID not found`
+      );
+    }
+
+    const data = await this.request<{
+      id?: number | string;
+      status?: string;
+    }>("POST", `/transactions/${encodeURIComponent(String(tx.id))}/refund`, {
+      amount: params.amountMajor,
+      ...(params.comments ? { comments: params.comments } : {}),
+    });
+
+    return {
+      id: data?.id ?? tx.id,
+      status: data?.status ?? "completed",
+    };
+  }
+
   verifyWebhookSignature(verifHashHeader: string | undefined): boolean {
     if (!verifHashHeader || !this.webhookSecretHash) {
       return false;

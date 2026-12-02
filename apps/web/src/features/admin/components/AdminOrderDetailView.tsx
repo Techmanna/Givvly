@@ -378,7 +378,9 @@ export function AdminOrderDetailView({ orderId }: AdminOrderDetailViewProps) {
                   const maxNaira = ((order.payment?.amountKobo ?? order.totalKobo) / 100).toFixed(2);
                   setRefundAmountNaira(maxNaira);
                   setRefundDestination(
-                    order.payment?.provider === "GIVVLY_WALLET" ? "WALLET" : "ORIGINAL"
+                    order.buyerUserId || order.payment?.provider === "GIVVLY_WALLET"
+                      ? "WALLET"
+                      : "ORIGINAL"
                   );
                   setRefundReason("");
                   setIsRefundOpen(true);
