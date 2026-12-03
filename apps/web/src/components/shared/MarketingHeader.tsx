@@ -120,14 +120,16 @@ export function MarketingHeader({ initialUser }: MarketingHeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur-md transition-colors">
-      <div className="mx-auto flex h-16 sm:h-20 max-w-6xl items-center justify-between px-4 sm:px-6 gap-3">
+      <div className="mx-auto flex h-16 sm:h-20 max-w-7xl items-center justify-between px-4 sm:px-6 gap-3">
         {/* Brand Logo */}
-        <BrandLogo href={isAuthed ? "/dashboard" : "/"} />
+        <div className="shrink-0">
+          <BrandLogo href={isAuthed ? "/dashboard" : "/"} />
+        </div>
 
         {/* Desktop Navigation */}
         <nav
           aria-label="Marketing navigation"
-          className="hidden items-center gap-6 lg:gap-8 text-sm font-medium md:flex"
+          className="hidden lg:flex items-center gap-4 xl:gap-6 text-[13px] font-medium"
         >
           {navigationLinks.map((link) => {
             const isActive =
@@ -139,7 +141,7 @@ export function MarketingHeader({ initialUser }: MarketingHeaderProps) {
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  "relative py-1 text-sm font-medium transition-colors hover:text-primary",
+                  "relative shrink-0 whitespace-nowrap py-1 font-medium transition-colors hover:text-primary",
                   isActive
                     ? "text-primary font-semibold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-primary after:rounded-full"
                     : "text-foreground/85"
@@ -152,7 +154,7 @@ export function MarketingHeader({ initialUser }: MarketingHeaderProps) {
         </nav>
 
         {/* Actions Section */}
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <BagButton />
           {isAuthed ? (
             <>
@@ -163,10 +165,10 @@ export function MarketingHeader({ initialUser }: MarketingHeaderProps) {
                 asChild
                 variant="ghost"
                 size="sm"
-                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold hover:bg-muted"
+                className="hidden sm:inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold hover:bg-muted"
               >
                 <Link href="/dashboard">
-                  <LayoutDashboard className="h-3.5 w-3.5 text-primary" />
+                  <LayoutDashboard className="h-3.5 w-3.5 shrink-0 text-primary" />
                   <span>Dashboard</span>
                 </Link>
               </Button>
@@ -177,10 +179,10 @@ export function MarketingHeader({ initialUser }: MarketingHeaderProps) {
                   asChild
                   size="sm"
                   variant="outline"
-                  className="h-8 gap-1.5 border-secondary/40 bg-secondary/10 text-secondary-foreground hover:bg-secondary/20 text-xs font-semibold px-2 sm:px-2.5 shadow-2xs"
+                  className="h-8 shrink-0 whitespace-nowrap gap-1.5 rounded-full border-secondary/50 bg-secondary/10 text-secondary-foreground hover:bg-secondary/20 text-xs font-semibold px-2.5 shadow-2xs"
                 >
                   <Link href="/admin">
-                    <ShieldAlert className="h-3.5 w-3.5 text-secondary" />
+                    <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-secondary" />
                     <span className="hidden md:inline">Admin</span>
                   </Link>
                 </Button>
@@ -195,13 +197,13 @@ export function MarketingHeader({ initialUser }: MarketingHeaderProps) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="hidden sm:inline-flex h-9 gap-1.5 sm:gap-2 px-1.5 sm:px-2 hover:bg-muted/70 rounded-full border border-border/60"
+                    className="hidden sm:inline-flex shrink-0 h-9 gap-1.5 px-1.5 sm:px-2 hover:bg-muted/70 rounded-full border border-border/60"
                     aria-label="User menu"
                   >
-                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">
                       {getInitials(user?.name)}
                     </div>
-                    <span className="hidden lg:inline-block max-w-[100px] truncate text-xs font-medium text-foreground">
+                    <span className="hidden xl:inline-block max-w-[90px] truncate text-xs font-medium text-foreground">
                       {firstName}
                     </span>
                     <ChevronDown className="hidden sm:inline-block h-3 w-3 text-muted-foreground opacity-60" />
@@ -294,7 +296,7 @@ export function MarketingHeader({ initialUser }: MarketingHeaderProps) {
               <Button
                 variant="ghost"
                 size="icon"
-                className="md:hidden text-muted-foreground hover:text-foreground"
+                className="lg:hidden text-muted-foreground hover:text-foreground"
                 aria-label="Open mobile navigation"
               >
                 <Menu className="h-9 w-9" />
