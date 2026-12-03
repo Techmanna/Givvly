@@ -407,6 +407,9 @@ export type AdminAddressPayload = {
   billItemIdentifier?: string;
   unitVtuAmountKobo?: number;
   recipientPhones?: string[];
+  isSurprise?: boolean;
+  preferredDeliveryDate?: string;
+  deliveryTimingNote?: string;
   [key: string]: any;
 };
 

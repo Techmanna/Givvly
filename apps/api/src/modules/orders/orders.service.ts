@@ -269,13 +269,20 @@ export class OrdersService {
       dto.recipient?.phone || dto.recipientPhone || recipientPhones[0];
     const recipientEmail = dto.recipient?.email;
 
+    const preferredDeliveryDate = dto.preferredDeliveryDate?.trim() || undefined;
+    const deliveryTimingNote = dto.deliveryTimingNote?.trim() || undefined;
+    const isSurprise = Boolean(dto.isSurprise);
+
     const addressPayload =
       dto.address ||
       dto.vtuType ||
       dto.vtuProvider ||
       dto.billItemIdentifier ||
       recipientPhones.length > 0 ||
-      sendRecipientSms
+      sendRecipientSms ||
+      isSurprise ||
+      preferredDeliveryDate ||
+      deliveryTimingNote
         ? {
             ...(dto.address ? (dto.address as any) : {}),
             ...(dto.vtuType ? { vtuType: dto.vtuType } : {}),
@@ -287,11 +294,14 @@ export class OrdersService {
               ? { unitVtuAmountKobo: resolvedUnitVtuKobo }
               : {}),
             ...(recipientPhones.length > 0 ? { recipientPhones } : {}),
+            ...(isSurprise ? { isSurprise: true } : {}),
+            ...(preferredDeliveryDate ? { preferredDeliveryDate } : {}),
+            ...(deliveryTimingNote ? { deliveryTimingNote } : {}),
             ...(sendRecipientSms
               ? {
                   sendRecipientSms: true,
                   smsFeeKobo,
-                  ...(user?.name ? { senderName: user.name } : {}),
+                  ...(user?.name && !isSurprise ? { senderName: user.name } : {}),
                 }
               : {}),
           }

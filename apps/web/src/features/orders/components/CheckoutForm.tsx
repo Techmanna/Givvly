@@ -290,6 +290,9 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
       city: cartStore.draft.city || "Lagos",
       state: cartStore.draft.state || "Lagos",
       giftNote: cartStore.draft.giftNote || "",
+      isSurprise: false,
+      preferredDeliveryDate: "",
+      deliveryTimingNote: "",
       wrapping: cartStore.draft.wrapping ?? false,
       buyerEmail: user?.email || cartStore.draft.buyerEmail || "",
     },
@@ -520,6 +523,13 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
           state: values.state || "Lagos",
         },
         giftNote: values.giftNote || undefined,
+        isSurprise: Boolean(values.isSurprise),
+        preferredDeliveryDate: !isVtuProduct
+          ? values.preferredDeliveryDate?.trim() || undefined
+          : undefined,
+        deliveryTimingNote: !isVtuProduct
+          ? values.deliveryTimingNote?.trim() || undefined
+          : undefined,
         wrapping: isVtuProduct ? false : values.wrapping,
         shippingZoneId: !isVtuProduct ? selectedShippingZone?.id : undefined,
         sendRecipientSms,
@@ -1280,34 +1290,79 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
             </div>
 
             {!isVtuProduct && (
-              <div className="flex items-start gap-3 rounded-xl border border-primary/25 bg-primary/5 p-3.5">
-                <Checkbox
-                  id="wrapping"
-                  checked={wrapping}
-                  onCheckedChange={(checked) => {
-                    const nextVal = Boolean(checked);
-                    form.setValue("wrapping", nextVal);
-                    trackEvent("checkout_wrapping_toggled", {
-                      productSlug,
-                      wrapping: nextVal,
-                    });
-                  }}
-                />
-                <div className="space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Label htmlFor="wrapping" className="cursor-pointer font-medium">
-                      Add Blush & Gold luxury gift wrapping (+
-                      <Money amountKobo={WRAPPING_FEE_KOBO} />)
+              <>
+                <div className="flex items-start gap-3 rounded-xl border border-border/80 bg-muted/30 p-3.5">
+                  <Checkbox
+                    id="isSurprise"
+                    checked={Boolean(form.watch("isSurprise"))}
+                    onCheckedChange={(checked) =>
+                      form.setValue("isSurprise", Boolean(checked))
+                    }
+                  />
+                  <div className="space-y-0.5">
+                    <Label htmlFor="isSurprise" className="cursor-pointer font-medium">
+                      Keep my identity hidden (Surprise / Mystery Gift)
                     </Label>
-                    <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                      Celebration Ready
-                    </span>
+                    <p className="text-xs text-ink-muted">
+                      We won&apos;t reveal your name on the gift card, packaging, or delivery coordination call.
+                    </p>
                   </div>
-                  <p className="text-xs text-ink-muted">
-                    Hand-wrapped in Lagos with satin ribbon, gold wax seal, and your printed keepsake card.
-                  </p>
                 </div>
-              </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="preferredDeliveryDate" className="text-xs font-medium">
+                      Preferred delivery date (optional)
+                    </Label>
+                    <Input
+                      id="preferredDeliveryDate"
+                      type="date"
+                      min={new Date().toISOString().split("T")[0]}
+                      {...form.register("preferredDeliveryDate")}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="deliveryTimingNote" className="text-xs font-medium">
+                      Preferred time / surprise note (optional)
+                    </Label>
+                    <Input
+                      id="deliveryTimingNote"
+                      maxLength={200}
+                      placeholder="e.g. Birthday morning 9–11am, workplace drop-off"
+                      {...form.register("deliveryTimingNote")}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 rounded-xl border border-primary/25 bg-primary/5 p-3.5">
+                  <Checkbox
+                    id="wrapping"
+                    checked={wrapping}
+                    onCheckedChange={(checked) => {
+                      const nextVal = Boolean(checked);
+                      form.setValue("wrapping", nextVal);
+                      trackEvent("checkout_wrapping_toggled", {
+                        productSlug,
+                        wrapping: nextVal,
+                      });
+                    }}
+                  />
+                  <div className="space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Label htmlFor="wrapping" className="cursor-pointer font-medium">
+                        Add Blush & Gold luxury gift wrapping (+
+                        <Money amountKobo={WRAPPING_FEE_KOBO} />)
+                      </Label>
+                      <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                        Celebration Ready
+                      </span>
+                    </div>
+                    <p className="text-xs text-ink-muted">
+                      Hand-wrapped in Lagos with satin ribbon, gold wax seal, and your printed keepsake card.
+                    </p>
+                  </div>
+                </div>
+              </>
             )}
               {!isVtuProduct && shippingZones.length > 0 && (
                 <div className="space-y-2.5 pt-2">

@@ -98,6 +98,14 @@ const bagCheckoutFormSchema = z
       .max(300, "Gift note must be 300 characters or fewer")
       .optional()
       .or(z.literal("")),
+    isSurprise: z.boolean().optional(),
+    preferredDeliveryDate: z.string().trim().max(30).optional().or(z.literal("")),
+    deliveryTimingNote: z
+      .string()
+      .trim()
+      .max(200, "Timing note must be 200 characters or fewer")
+      .optional()
+      .or(z.literal("")),
     wrapping: z.boolean().default(false),
     buyerEmail: z
       .string()
@@ -170,6 +178,9 @@ export function BagCheckoutForm() {
       city: draft.city || "Lagos",
       state: draft.state || "Lagos",
       giftNote: draft.giftNote || "",
+      isSurprise: false,
+      preferredDeliveryDate: "",
+      deliveryTimingNote: "",
       wrapping: draft.wrapping ?? true, // Default to luxury box wrapping for celebration gift boxes
       buyerEmail: user?.email || draft.buyerEmail || "",
     },
@@ -358,6 +369,9 @@ export function BagCheckoutForm() {
           state: values.state,
         },
         giftNote: combinedGiftNote || undefined,
+        isSurprise: Boolean(values.isSurprise),
+        preferredDeliveryDate: values.preferredDeliveryDate?.trim() || undefined,
+        deliveryTimingNote: values.deliveryTimingNote?.trim() || undefined,
         wrapping: false,
         shippingZoneId: selectedShippingZone?.id,
         buyerEmail,
@@ -697,6 +711,62 @@ export function BagCheckoutForm() {
                 <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                   <span>Included with your Gift Box delivery</span>
                   <span>{form.watch("giftNote")?.length || 0}/300</span>
+                </div>
+
+                <div className="pt-2 border-t border-border/60 space-y-3">
+                  <div className="flex items-start gap-3 rounded-xl border border-border/80 bg-muted/30 p-3">
+                    <Checkbox
+                      id="bag-isSurprise"
+                      checked={Boolean(form.watch("isSurprise"))}
+                      onCheckedChange={(checked) =>
+                        form.setValue("isSurprise", Boolean(checked))
+                      }
+                    />
+                    <div className="space-y-0.5">
+                      <Label
+                        htmlFor="bag-isSurprise"
+                        className="cursor-pointer text-xs font-semibold text-foreground"
+                      >
+                        Keep my identity hidden (Surprise / Mystery Gift)
+                      </Label>
+                      <p className="text-[11px] text-muted-foreground">
+                        We&apos;ll keep your name off the package, note card, and delivery call so the surprise isn&apos;t spoiled.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="bag-preferredDeliveryDate"
+                        className="text-xs font-semibold"
+                      >
+                        Preferred delivery date (optional)
+                      </Label>
+                      <Input
+                        id="bag-preferredDeliveryDate"
+                        type="date"
+                        min={new Date().toISOString().split("T")[0]}
+                        className="text-xs"
+                        {...form.register("preferredDeliveryDate")}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="bag-deliveryTimingNote"
+                        className="text-xs font-semibold"
+                      >
+                        Preferred time / surprise note (optional)
+                      </Label>
+                      <Input
+                        id="bag-deliveryTimingNote"
+                        maxLength={200}
+                        placeholder="e.g. Birthday morning 9–11am, workplace drop-off"
+                        className="text-xs"
+                        {...form.register("deliveryTimingNote")}
+                      />
+                    </div>
+                  </div>
                 </div>
               </CardContent>
             </Card>

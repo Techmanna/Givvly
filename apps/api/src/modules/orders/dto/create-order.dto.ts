@@ -55,6 +55,9 @@ export const createOrderSchema = z
     recipientPhones: z.array(z.string().trim().min(7).max(20)).max(50).optional(),
     address: deliveryAddressSchema.optional(),
     giftNote: z.string().trim().max(300).optional(),
+    isSurprise: z.boolean().optional(),
+    preferredDeliveryDate: z.string().trim().max(30).optional().or(z.literal("")),
+    deliveryTimingNote: z.string().trim().max(200).optional().or(z.literal("")),
     wrapStyle: z.string().trim().max(50).optional(),
     packagingId: z.string().trim().max(50).optional(),
     wrapping: z.boolean().optional(),
@@ -206,6 +209,30 @@ export class CreateOrderDto {
   @IsOptional()
   @IsString()
   giftNote?: string;
+
+  @ApiPropertyOptional({
+    example: true,
+    description: "Hide sender identity for a surprise / mystery gift delivery",
+  })
+  @IsOptional()
+  @IsBoolean()
+  isSurprise?: boolean;
+
+  @ApiPropertyOptional({
+    example: "2026-12-14",
+    description: "Preferred delivery date (YYYY-MM-DD)",
+  })
+  @IsOptional()
+  @IsString()
+  preferredDeliveryDate?: string;
+
+  @ApiPropertyOptional({
+    example: "Birthday morning between 9am–11am at workplace reception",
+    description: "Optional timing or surprise coordination instructions",
+  })
+  @IsOptional()
+  @IsString()
+  deliveryTimingNote?: string;
 
   @ApiPropertyOptional({ example: "woven-cane", description: "Selected keepsake box style (blush-gold, woven-cane, midnight-plum, minimalist-kraft)" })
   @IsOptional()

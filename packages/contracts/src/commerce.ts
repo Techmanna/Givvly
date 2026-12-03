@@ -365,6 +365,14 @@ export const directCheckoutSchema = z
       .max(300, "Gift note must be 300 characters or fewer")
       .optional()
       .or(z.literal("")),
+    isSurprise: z.boolean().optional(),
+    preferredDeliveryDate: z.string().trim().max(30).optional().or(z.literal("")),
+    deliveryTimingNote: z
+      .string()
+      .trim()
+      .max(200, "Timing note must be 200 characters or fewer")
+      .optional()
+      .or(z.literal("")),
     wrapping: z.boolean().default(false),
   })
   .refine(
@@ -399,6 +407,9 @@ export type CreateDirectOrderRequest = {
     state: string;
   };
   giftNote?: string;
+  isSurprise?: boolean;
+  preferredDeliveryDate?: string;
+  deliveryTimingNote?: string;
   wrapping?: boolean;
   shippingZoneId?: string;
   buyerEmail?: string;

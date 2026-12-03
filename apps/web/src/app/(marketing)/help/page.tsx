@@ -30,6 +30,36 @@ export const metadata: Metadata = {
 
 const FAQS: FaqItem[] = [
   {
+    question: "Can I customise my gift box?",
+    answer:
+      "Yes! Every gift box can be made personal. Choose the items you want, add a handwritten-style note, and pick packaging that suits the occasion, whether it's a birthday, anniversary, wedding, or just because. Tell us who it's for and what they love, and we'll help you build something that feels like you.",
+  },
+  {
+    question: "Can you deliver gifts on behalf of someone?",
+    answer:
+      "Absolutely. Add the recipient's details and your personal message at checkout, and we'll deliver the gift for you. You can send it with your name on it, or keep things mysterious. It works even if you're in a different city or country from the person you're gifting.",
+  },
+  {
+    question: "Do you offer surprise deliveries?",
+    answer:
+      "Yes, surprises are what we do best. We can keep the sender's identity hidden, coordinate delivery to a time that works for the recipient (a workplace drop-off, a birthday morning), and make sure the gift arrives without spoiling the moment. Just tell us the details when you order.",
+  },
+  {
+    question: "Can I work with a specific budget?",
+    answer:
+      "Of course. Tell us how much you'd like to spend and we'll show you thoughtful options that fit. Great gifts aren't about the price tag, and we'll help you get the most heart out of whatever you set aside.",
+  },
+  {
+    question: "How early should I place an order?",
+    answer:
+      "We recommend ordering at least a few days ahead, and earlier for customised boxes or peak seasons like Valentine's, Christmas, and wedding season. Ordering early gives us time to personalise, package, and deliver with care. Need something last-minute? Reach out and we'll do our best to make it happen.",
+  },
+  {
+    question: "Do you handle events?",
+    answer:
+      "Yes! Whether it's a birthday, wedding, baby shower, corporate celebration, or a group gift for someone special, Givvly can help you plan and deliver the gifting side. Guests can contribute gifts, messages, and more, and we take care of the details so you can enjoy the celebration.",
+  },
+  {
     question: "What is Givvly and how does it work?",
     answer:
       "Givvly is Nigeria's premier events-first gifting and registry platform. Hosts create customized celebration websites for weddings, milestone birthdays, baby showers, and send-forths. Guests can view the love story, RSVP, contribute cash gifts in Naira or foreign currencies, fund group items, or purchase curated physical keepsakes that are delivered directly to the celebrant.",

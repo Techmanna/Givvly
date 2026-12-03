@@ -623,6 +623,45 @@ export function AdminOrderDetailView({ orderId }: AdminOrderDetailViewProps) {
               </Badge>
             </CardHeader>
             <CardContent className="p-5 space-y-4">
+              {parsedAddress?.isSurprise && (
+                <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-200">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <div className="space-y-0.5">
+                    <p className="font-bold uppercase tracking-wide">
+                      Surprise / Mystery Delivery — Keep Sender Hidden
+                    </p>
+                    <p>
+                      Do not reveal the buyer&apos;s name on the gift card, packaging label, or during the delivery coordination call.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {(parsedAddress?.preferredDeliveryDate || parsedAddress?.deliveryTimingNote) && (
+                <div className="grid grid-cols-1 gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3.5 sm:grid-cols-2">
+                  {parsedAddress?.preferredDeliveryDate && (
+                    <div>
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        Preferred Delivery Date
+                      </span>
+                      <p className="mt-1 text-sm font-semibold text-foreground">
+                        {parsedAddress.preferredDeliveryDate}
+                      </p>
+                    </div>
+                  )}
+                  {parsedAddress?.deliveryTimingNote && (
+                    <div>
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        Timing &amp; Coordination Note
+                      </span>
+                      <p className="mt-1 text-sm font-medium text-foreground">
+                        {parsedAddress.deliveryTimingNote}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div>
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Personal Handwritten Note
