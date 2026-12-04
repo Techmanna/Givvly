@@ -59,6 +59,10 @@ import type {
   UpdateAdminRoleDto,
   AssignUserAdminRoleDto,
 } from "./dto/admin-roles.dto";
+import type {
+  CreateDiscountRuleDto,
+  UpdateDiscountRuleDto,
+} from "./dto/admin-discounts.dto";
 
 @Injectable()
 export class AdminService {
@@ -148,6 +152,7 @@ export class AdminService {
         name: p.title,
         description: p.description,
         priceKobo: p.priceKobo,
+        compareAtPriceKobo: (p as any).compareAtPriceKobo ?? null,
         costPriceKobo: p.costPriceKobo ?? null,
         priceOverridden: Boolean((p as any).priceOverridden),
         category: p.occasions[0] || "Wedding Gifts",
@@ -219,6 +224,7 @@ export class AdminService {
         title,
         description: dto.description,
         priceKobo: dto.priceKobo,
+        compareAtPriceKobo: dto.compareAtPriceKobo ?? null,
         costPriceKobo: dto.costPriceKobo ?? null,
         priceOverridden: dto.priceOverridden ?? false,
         occasions: dto.occasions,
@@ -290,6 +296,9 @@ export class AdminService {
         ...(title !== undefined && { title }),
         ...(dto.description !== undefined && { description: dto.description }),
         ...(dto.priceKobo !== undefined && { priceKobo: dto.priceKobo }),
+        ...(dto.compareAtPriceKobo !== undefined && {
+          compareAtPriceKobo: dto.compareAtPriceKobo,
+        }),
         ...(dto.costPriceKobo !== undefined && { costPriceKobo: dto.costPriceKobo }),
         ...(dto.priceOverridden !== undefined && { priceOverridden: dto.priceOverridden }),
         ...(dto.occasions !== undefined && { occasions: dto.occasions }),
@@ -3564,5 +3573,116 @@ export class AdminService {
     });
 
     return updated;
+  }
+
+  // ==================== DISCOUNTS & PROMOS ====================
+
+  async listDiscountRules() {
+    return this.prisma.discountRule.findMany({
+      orderBy: [{ isActive: "desc" }, { createdAt: "desc" }],
+    });
+  }
+
+  async createDiscountRule(dto: CreateDiscountRuleDto, adminId: string) {
+    const created = await this.prisma.discountRule.create({
+      data: {
+        name: dto.name,
+        description: dto.description ?? null,
+        isActive: dto.isActive,
+        discountType: dto.discountType,
+        discountBps: dto.discountType === "PERCENTAGE" ? dto.discountBps : 0,
+        discountAmountKobo:
+          dto.discountType === "FIXED_AMOUNT" ? dto.discountAmountKobo : 0,
+        maxDiscountKobo: dto.maxDiscountKobo ?? null,
+        triggerType: dto.triggerType,
+        minItems: dto.triggerType === "MIN_ITEMS" ? (dto.minItems ?? 3) : null,
+        minAmountKobo:
+          dto.triggerType === "MIN_AMOUNT" ? (dto.minAmountKobo ?? 0) : null,
+        scope: dto.scope,
+        productIds: dto.scope === "SPECIFIC_PRODUCTS" ? dto.productIds : [],
+        excludeSaleItems: dto.excludeSaleItems,
+        protectMargin: dto.protectMargin,
+        startsAt: dto.startsAt ? new Date(dto.startsAt) : null,
+        endsAt: dto.endsAt ? new Date(dto.endsAt) : null,
+      },
+    });
+
+    await this.logAudit(adminId, "ADMIN_DISCOUNT_CREATED", "DiscountRule", created.id, {
+      name: created.name,
+      discountType: created.discountType,
+      discountBps: created.discountBps,
+      discountAmountKobo: created.discountAmountKobo,
+      triggerType: created.triggerType,
+      scope: created.scope,
+    });
+
+    return created;
+  }
+
+  async updateDiscountRule(
+    id: string,
+    dto: UpdateDiscountRuleDto,
+    adminId: string
+  ) {
+    const existing = await this.prisma.discountRule.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Discount rule '${id}' not found`);
+    }
+
+    const updated = await this.prisma.discountRule.update({
+      where: { id },
+      data: {
+        ...(dto.name !== undefined ? { name: dto.name } : {}),
+        ...(dto.description !== undefined ? { description: dto.description } : {}),
+        ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+        ...(dto.discountType !== undefined ? { discountType: dto.discountType } : {}),
+        ...(dto.discountBps !== undefined ? { discountBps: dto.discountBps } : {}),
+        ...(dto.discountAmountKobo !== undefined
+          ? { discountAmountKobo: dto.discountAmountKobo }
+          : {}),
+        ...(dto.maxDiscountKobo !== undefined
+          ? { maxDiscountKobo: dto.maxDiscountKobo }
+          : {}),
+        ...(dto.triggerType !== undefined ? { triggerType: dto.triggerType } : {}),
+        ...(dto.minItems !== undefined ? { minItems: dto.minItems } : {}),
+        ...(dto.minAmountKobo !== undefined
+          ? { minAmountKobo: dto.minAmountKobo }
+          : {}),
+        ...(dto.scope !== undefined ? { scope: dto.scope } : {}),
+        ...(dto.productIds !== undefined ? { productIds: dto.productIds } : {}),
+        ...(dto.excludeSaleItems !== undefined
+          ? { excludeSaleItems: dto.excludeSaleItems }
+          : {}),
+        ...(dto.protectMargin !== undefined
+          ? { protectMargin: dto.protectMargin }
+          : {}),
+        ...(dto.startsAt !== undefined
+          ? { startsAt: dto.startsAt ? new Date(dto.startsAt) : null }
+          : {}),
+        ...(dto.endsAt !== undefined
+          ? { endsAt: dto.endsAt ? new Date(dto.endsAt) : null }
+          : {}),
+      },
+    });
+
+    await this.logAudit(adminId, "ADMIN_DISCOUNT_UPDATED", "DiscountRule", id, {
+      isActive: updated.isActive,
+      discountBps: updated.discountBps,
+      discountAmountKobo: updated.discountAmountKobo,
+    });
+
+    return updated;
+  }
+
+  async deleteDiscountRule(id: string, adminId: string) {
+    const existing = await this.prisma.discountRule.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Discount rule '${id}' not found`);
+    }
+    await this.prisma.discountRule.delete({ where: { id } });
+    await this.logAudit(adminId, "ADMIN_DISCOUNT_DELETED", "DiscountRule", id, {
+      name: existing.name,
+    });
+    return { deleted: true, id };
   }
 }

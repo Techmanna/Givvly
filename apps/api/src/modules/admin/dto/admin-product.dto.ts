@@ -32,6 +32,7 @@ export const createProductSchema = z
     name: z.string().trim().min(2).max(120).optional(),
     description: z.string().trim().min(5).max(2000),
     priceKobo: z.coerce.number().int().min(100),
+    compareAtPriceKobo: z.coerce.number().int().min(100).nullable().optional(),
     category: z.string().optional(),
     occasions: z.array(z.string()).default([]),
     relationships: z.array(z.string()).default([]),
@@ -87,6 +88,11 @@ export class CreateProductDto {
   @IsInt()
   @IsPositive()
   priceKobo: number;
+
+  @ApiPropertyOptional({ example: 5500000, nullable: true, description: "Optional compare-at / original price in kobo for sale strikethrough" })
+  @IsOptional()
+  @IsInt()
+  compareAtPriceKobo?: number | null;
 
   @ApiPropertyOptional({ example: 3500000, nullable: true, description: "Optional vendor/buying cost price in kobo (admin-only)" })
   @IsOptional()
@@ -243,6 +249,11 @@ export class UpdateProductDto {
   @IsOptional()
   @IsInt()
   priceKobo?: number;
+
+  @ApiPropertyOptional({ example: 5500000, nullable: true })
+  @IsOptional()
+  @IsInt()
+  compareAtPriceKobo?: number | null;
 
   @ApiPropertyOptional({ example: 3500000, nullable: true })
   @IsOptional()

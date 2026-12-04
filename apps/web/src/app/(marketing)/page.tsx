@@ -43,10 +43,25 @@ const CHAPTERS = [
 async function getBestSellingProducts(): Promise<CatalogProduct[]> {
   try {
     const items = await api<CatalogProduct[]>(
-      "/catalog/products?sortBy=popularity&limit=3",
-      { next: { revalidate: 60 } }
+      "/catalog/products?limit=40",
+      { cache: "no-store" }
     );
-    return Array.isArray(items) ? items.slice(0, 3) : [];
+    if (!Array.isArray(items) || items.length === 0) return [];
+
+    const giftCandidates = items.filter(
+      (item) => item.inStock && !item.isDigital && item.boxRole !== "GIFT_BOX"
+    );
+    const pool =
+      giftCandidates.length >= 3
+        ? [...giftCandidates]
+        : items.filter((item) => item.inStock && !item.isDigital);
+
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j]!, pool[i]!];
+    }
+
+    return pool.slice(0, 3);
   } catch {
     return [];
   }
@@ -239,10 +254,19 @@ export default async function MarketingHomePage() {
                 </div>
 
                 <div className="mt-6 flex items-center justify-between border-t border-border/70 pt-4">
-                  <Money
-                    amountKobo={item.priceKobo}
-                    className="font-heading text-lg font-semibold text-foreground"
-                  />
+                  <div className="flex items-baseline gap-2">
+                    <Money
+                      amountKobo={item.priceKobo}
+                      className="font-heading text-lg font-semibold text-foreground"
+                    />
+                    {item.compareAtPriceKobo &&
+                      item.compareAtPriceKobo > item.priceKobo && (
+                        <Money
+                          amountKobo={item.compareAtPriceKobo}
+                          className="text-xs text-muted-foreground line-through"
+                        />
+                      )}
+                  </div>
                   <Link
                     href={`/gifts/${item.slug}`}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"

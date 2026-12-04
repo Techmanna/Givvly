@@ -58,7 +58,11 @@ import {
 } from "./SavedAddressSelector";
 import { useSavedAddressStore } from "@/stores/saved-address-store";
 import type { DirectCheckoutInput, Order, SavedAddress } from "../types";
-import { useShippingZones } from "@/features/catalog/hooks/useCatalog";
+import {
+  useActiveDiscounts,
+  useShippingZones,
+} from "@/features/catalog/hooks/useCatalog";
+import { previewOrderDiscount } from "../discount.util";
 import {
   DELIVERY_CHARGES_NOTE,
   calculateOrderVatAndTotal,
@@ -86,6 +90,7 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
   const { data: pastOrders = [] } = useOrdersList();
   const { data: walletSummary } = useWalletSummary(1, 5, true);
   const { data: shippingZones = [] } = useShippingZones();
+  const { data: activeDiscounts = [] } = useActiveDiscounts();
   const [selectedShippingZoneId, setSelectedShippingZoneId] = React.useState("");
 
   React.useEffect(() => {
@@ -435,16 +440,40 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
 
   const wrappingKobo = !isVtuProduct && wrapping ? WRAPPING_FEE_KOBO : 0;
   const giftSubtotalKobo = unitPriceKobo * (isVtuProduct ? recipientsCount : 1);
+  const discountPreview = React.useMemo(() => {
+    if (isVtuProduct || !effectiveProduct) {
+      return { discountKobo: 0, discountRuleId: null, discountLabel: null };
+    }
+    return previewOrderDiscount({
+      rules: activeDiscounts,
+      items: [
+        {
+          productId: effectiveProduct.id,
+          qty: 1,
+          unitPriceKobo,
+          compareAtPriceKobo: effectiveProduct.compareAtPriceKobo ?? null,
+          isDigital: effectiveProduct.isDigital,
+          isBoxPackaging: effectiveProduct.boxRole === "GIFT_BOX",
+        },
+      ],
+      hasCuratedBox: effectiveProduct.boxRole === "GIFT_BOX",
+    });
+  }, [isVtuProduct, effectiveProduct, activeDiscounts, unitPriceKobo]);
+
+  const discountedGiftSubtotalKobo = Math.max(
+    0,
+    giftSubtotalKobo - discountPreview.discountKobo
+  );
   const shippingFeeKobo = !isVtuProduct ? (selectedShippingZone?.priceKobo ?? 0) : 0;
   const vatCalc = React.useMemo(
     () =>
       isVtuProduct
         ? { giftVatKobo: 0, shippingVatKobo: 0, totalVatKobo: 0, totalKobo: giftSubtotalKobo }
         : calculateOrderVatAndTotal({
-            subtotalKobo: giftSubtotalKobo,
+            subtotalKobo: discountedGiftSubtotalKobo,
             shippingFeeKobo,
           }),
-    [isVtuProduct, giftSubtotalKobo, shippingFeeKobo]
+    [isVtuProduct, giftSubtotalKobo, discountedGiftSubtotalKobo, shippingFeeKobo]
   );
   const smsFeeKobo = sendRecipientSms
     ? SMS_FEE_PER_RECIPIENT_KOBO * (isVtuProduct ? recipientsCount : 1)
@@ -1452,6 +1481,16 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
                   <span>Recipients count</span>
                   <span className="font-medium text-ink">
                     × {recipientsCount} numbers
+                  </span>
+                </div>
+              )}
+              {!isVtuProduct && discountPreview.discountKobo > 0 && (
+                <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400 font-medium">
+                  <span>
+                    Discount ({discountPreview.discountLabel ?? "Promo"})
+                  </span>
+                  <span>
+                    -<Money amountKobo={discountPreview.discountKobo} />
                   </span>
                 </div>
               )}

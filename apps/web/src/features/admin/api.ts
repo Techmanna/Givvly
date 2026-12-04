@@ -654,3 +654,66 @@ export function assignUserAdminRole(
   });
 }
 
+// ==================== DISCOUNTS & PROMOS ====================
+
+export function fetchAdminDiscounts(): Promise<import("@givvly/contracts").DiscountRule[]> {
+  return api("/admin/discounts");
+}
+
+export function createAdminDiscount(payload: {
+  name: string;
+  description?: string | null;
+  isActive: boolean;
+  discountType: "PERCENTAGE" | "FIXED_AMOUNT";
+  discountBps: number;
+  discountAmountKobo: number;
+  maxDiscountKobo?: number | null;
+  triggerType: "MIN_ITEMS" | "MIN_AMOUNT";
+  minItems?: number | null;
+  minAmountKobo?: number | null;
+  scope: "ALL_PHYSICAL" | "CURATED_BOX" | "SPECIFIC_PRODUCTS";
+  productIds: string[];
+  excludeSaleItems: boolean;
+  protectMargin: boolean;
+  startsAt?: string | null;
+  endsAt?: string | null;
+}): Promise<import("@givvly/contracts").DiscountRule> {
+  return api("/admin/discounts", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export function updateAdminDiscount(
+  id: string,
+  payload: Partial<{
+    name: string;
+    description: string | null;
+    isActive: boolean;
+    discountType: "PERCENTAGE" | "FIXED_AMOUNT";
+    discountBps: number;
+    discountAmountKobo: number;
+    maxDiscountKobo: number | null;
+    triggerType: "MIN_ITEMS" | "MIN_AMOUNT";
+    minItems: number | null;
+    minAmountKobo: number | null;
+    scope: "ALL_PHYSICAL" | "CURATED_BOX" | "SPECIFIC_PRODUCTS";
+    productIds: string[];
+    excludeSaleItems: boolean;
+    protectMargin: boolean;
+    startsAt: string | null;
+    endsAt: string | null;
+  }>
+): Promise<import("@givvly/contracts").DiscountRule> {
+  return api(`/admin/discounts/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: payload,
+  });
+}
+
+export function deleteAdminDiscount(id: string): Promise<{ deleted: boolean; id: string }> {
+  return api(`/admin/discounts/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+

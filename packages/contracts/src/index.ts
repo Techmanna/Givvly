@@ -190,6 +190,9 @@ export type Order = {
   }[];
   subtotalKobo?: number;
   deliveryFeeKobo?: number;
+  discountKobo?: number;
+  discountRuleId?: string | null;
+  discountLabel?: string | null;
   vatKobo?: number;
   packagingFeeKobo?: number;
   feeKobo?: number;

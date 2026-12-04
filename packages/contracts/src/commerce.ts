@@ -176,6 +176,7 @@ export type CatalogProduct = {
   name: string;
   description: string;
   priceKobo: number;
+  compareAtPriceKobo?: number | null;
   category: string;
   giftType?: string;
   occasions: string[];
@@ -200,6 +201,32 @@ export type CatalogProduct = {
   boxRole?: BoxRole;
   boxMaxItems?: number | null;
   boxSizeTier?: BoxSizeTier | null;
+};
+
+export type DiscountRuleType = "PERCENTAGE" | "FIXED_AMOUNT";
+export type DiscountTriggerType = "MIN_ITEMS" | "MIN_AMOUNT";
+export type DiscountScope = "ALL_PHYSICAL" | "CURATED_BOX" | "SPECIFIC_PRODUCTS";
+
+export type DiscountRule = {
+  id: string;
+  name: string;
+  description?: string | null;
+  isActive: boolean;
+  discountType: DiscountRuleType;
+  discountBps: number;
+  discountAmountKobo: number;
+  maxDiscountKobo?: number | null;
+  triggerType: DiscountTriggerType;
+  minItems?: number | null;
+  minAmountKobo?: number | null;
+  scope: DiscountScope;
+  productIds: string[];
+  excludeSaleItems: boolean;
+  protectMargin: boolean;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type BillSpotVtuType = "airtime" | "data";

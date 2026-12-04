@@ -19,6 +19,7 @@ import { ReviewOrderDto, DisputeOrderDto } from "./dto/order-feedback.dto";
 import { CreateBespokeWishPackageInput } from "./dto/bespoke-wish.dto";
 import { canOrderTransition } from "./order-state-machine";
 import { generateOrderWhatsAppLink } from "./utils/whatsapp-order.util";
+import { evaluateOrderDiscount } from "./discount.util";
 import { renderGivvlyInvoiceHtml } from "@/common/templates/givvly-templates";
 import * as crypto from "crypto";
 
@@ -198,8 +199,46 @@ export class OrdersService {
       };
     });
 
-    // Resolve shipping zone (when physical order) and calculate 7.5% VAT + delivery fee
+    // Resolve shipping zone (when physical order) and evaluate active discount rules
     const allDigital = products.every((p) => p.isDigital) || Boolean(dto.vtuType);
+
+    let discountResult = {
+      discountKobo: 0,
+      discountRuleId: null as string | null,
+      discountLabel: null as string | null,
+    };
+    if (
+      !allDigital &&
+      typeof (this.prisma as any).discountRule?.findMany === "function"
+    ) {
+      const activeRules = await (this.prisma as any).discountRule.findMany({
+        where: { isActive: true },
+      });
+      if (Array.isArray(activeRules) && activeRules.length > 0) {
+        const hasCuratedBox = products.some((p) => p.boxRole === "GIFT_BOX");
+        discountResult = evaluateOrderDiscount({
+          rules: activeRules,
+          hasCuratedBox,
+          items: orderItemsData.map((item) => {
+            const p = productMap.get(item.productId)!;
+            return {
+              productId: item.productId,
+              qty: item.qty,
+              unitPriceKobo: item.unitPriceKobo,
+              costPriceKobo: p.costPriceKobo,
+              compareAtPriceKobo: (p as any).compareAtPriceKobo ?? null,
+              isDigital: p.isDigital,
+              isBoxPackaging: p.boxRole === "GIFT_BOX",
+            };
+          }),
+        });
+      }
+    }
+
+    const discountedSubtotalKobo = Math.max(
+      0,
+      subtotalKobo - discountResult.discountKobo
+    );
     const packagingId = dto.packagingId || "standard";
     const packagingExtraKobo = allDigital
       ? 0
@@ -226,7 +265,7 @@ export class OrdersService {
           : STANDARD_DELIVERY_FEE_KOBO;
 
     const vatRate = 0.075;
-    const giftVatKobo = allDigital ? 0 : Math.round(subtotalKobo * vatRate);
+    const giftVatKobo = allDigital ? 0 : Math.round(discountedSubtotalKobo * vatRate);
     const shippingVatKobo =
       !allDigital && deliveryFeeKobo > 0
         ? deliveryFeeKobo - Math.round(deliveryFeeKobo / (1 + vatRate))
@@ -250,7 +289,7 @@ export class OrdersService {
         : 0;
 
     const totalKobo =
-      subtotalKobo +
+      discountedSubtotalKobo +
       giftVatKobo +
       deliveryFeeKobo +
       packagingExtraKobo +
@@ -371,6 +410,9 @@ export class OrdersService {
           subtotalKobo: subtotalKobo + packagingExtraKobo,
           deliveryFeeKobo,
           vatKobo,
+          discountKobo: discountResult.discountKobo,
+          discountRuleId: discountResult.discountRuleId,
+          discountLabel: discountResult.discountLabel,
           shippingZoneId: selectedShippingZone?.id ?? null,
           shippingZoneName: selectedShippingZone?.name ?? null,
           feeKobo: smsFeeKobo,

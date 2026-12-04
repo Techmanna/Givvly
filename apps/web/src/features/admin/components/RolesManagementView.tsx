@@ -32,6 +32,13 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -536,21 +543,27 @@ export function RolesManagementView() {
 
                   {canManage && !isSelf && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <select
-                        aria-label={`Role for ${staff.name}`}
+                      <Select
                         value={effectiveRoleId}
                         disabled={assignRoleMutation.isPending}
-                        onChange={(e) =>
-                          void handleReassignStaffRole(staff, e.target.value)
+                        onValueChange={(val) =>
+                          void handleReassignStaffRole(staff, val)
                         }
-                        className="h-8 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
                       >
-                        {roles.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.name}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger
+                          aria-label={`Role for ${staff.name}`}
+                          className="h-8 w-[200px] text-xs bg-background"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {roles.map((r) => (
+                            <SelectItem key={r.id} value={r.id} className="text-xs">
+                              {r.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <Button
                         type="button"
                         size="sm"
@@ -849,18 +862,21 @@ export function RolesManagementView() {
               <label className="text-xs font-medium text-foreground">
                 2. Select Admin Role
               </label>
-              <select
+              <Select
                 value={selectedRoleIdForNewStaff}
-                onChange={(e) => setSelectedRoleIdForNewStaff(e.target.value)}
-                className="h-9 w-full rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                required
+                onValueChange={setSelectedRoleIdForNewStaff}
               >
-                {roles.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger className="h-9 text-xs bg-background">
+                  <SelectValue placeholder="Select an admin role" />
+                </SelectTrigger>
+                <SelectContent>
+                  {roles.map((r) => (
+                    <SelectItem key={r.id} value={r.id} className="text-xs">
+                      {r.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <DialogFooter>

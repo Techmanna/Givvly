@@ -182,10 +182,27 @@ export function ProductCard({ product }: ProductCardProps) {
               <Money amountKobo={maxVariantPrice} />
             </div>
           ) : (
-            <Money
-              amountKobo={product.priceKobo}
-              className="font-heading text-xl font-semibold text-foreground"
-            />
+            <div className="flex flex-wrap items-baseline gap-2">
+              <Money
+                amountKobo={product.priceKobo}
+                className="font-heading text-xl font-semibold text-foreground"
+              />
+              {product.compareAtPriceKobo &&
+                product.compareAtPriceKobo > product.priceKobo && (
+                  <>
+                    <Money
+                      amountKobo={product.compareAtPriceKobo}
+                      className="text-xs text-muted-foreground line-through"
+                    />
+                    <Badge
+                      variant="secondary"
+                      className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold px-1.5 py-0"
+                    >
+                      -{Math.round(((product.compareAtPriceKobo - product.priceKobo) / product.compareAtPriceKobo) * 100)}%
+                    </Badge>
+                  </>
+                )}
+            </div>
           )}
           {!product.inStock ? (
             <Badge variant="secondary">Out of stock</Badge>

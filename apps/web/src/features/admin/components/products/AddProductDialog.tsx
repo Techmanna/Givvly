@@ -57,6 +57,7 @@ export function AddProductDialog({
     name: "",
     description: "",
     priceNaira: "",
+    compareAtPriceNaira: "",
     costPriceNaira: "",
     priceOverridden: false,
     mainCategory: "WEDDING",
@@ -85,6 +86,7 @@ export function AddProductDialog({
   const [variantInput, setVariantInput] = useState({
     name: "",
     priceNaira: "",
+    compareAtPriceNaira: "",
     costPriceNaira: "",
     stock: 20,
     sku: "",
@@ -100,6 +102,7 @@ export function AddProductDialog({
       name: "",
       description: "",
       priceNaira: "",
+      compareAtPriceNaira: "",
       costPriceNaira: "",
       priceOverridden: false,
       mainCategory: "WEDDING",
@@ -119,6 +122,7 @@ export function AddProductDialog({
     setVariantInput({
       name: "",
       priceNaira: "",
+      compareAtPriceNaira: "",
       costPriceNaira: "",
       stock: 20,
       sku: "",
@@ -168,6 +172,7 @@ export function AddProductDialog({
     setVariantInput({
       name: "",
       priceNaira: "",
+      compareAtPriceNaira: "",
       costPriceNaira: "",
       stock: 20,
       sku: "",
@@ -274,11 +279,20 @@ export function AddProductDialog({
       const costPriceNum = formData.costPriceNaira.trim()
         ? parseFloat(formData.costPriceNaira)
         : null;
+      const compareAtPriceNum = formData.compareAtPriceNaira.trim()
+        ? parseFloat(formData.compareAtPriceNaira)
+        : null;
 
       const input: CreateProductInput = {
         name: formData.name.trim(),
         description: formData.description.trim(),
         priceKobo: Math.round(priceNum * 100),
+        compareAtPriceKobo:
+          compareAtPriceNum !== null &&
+          !isNaN(compareAtPriceNum) &&
+          compareAtPriceNum > priceNum
+            ? Math.round(compareAtPriceNum * 100)
+            : null,
         costPriceKobo:
           costPriceNum !== null && !isNaN(costPriceNum) && costPriceNum >= 0
             ? Math.round(costPriceNum * 100)
@@ -549,24 +563,43 @@ export function AddProductDialog({
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">
-                  Price in Naira (₦) *
-                </label>
-                <Input
-                  required
-                  type="number"
-                  min="100"
-                  placeholder="45000"
-                  value={formData.priceNaira}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      priceNaira: e.target.value,
-                      priceOverridden: Boolean(prev.vendorId),
-                    }))
-                  }
-                />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-foreground">
+                    Selling Price in Naira (₦) *
+                  </label>
+                  <Input
+                    required
+                    type="number"
+                    min="100"
+                    placeholder="45000"
+                    value={formData.priceNaira}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        priceNaira: e.target.value,
+                        priceOverridden: Boolean(prev.vendorId),
+                      }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-foreground">
+                    Compare-At / Was Price (₦, Optional Sale)
+                  </label>
+                  <Input
+                    type="number"
+                    min="100"
+                    placeholder="e.g. 52000 (shows strikethrough)"
+                    value={formData.compareAtPriceNaira}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        compareAtPriceNaira: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
               </div>
 
               <VendorPricingPreview

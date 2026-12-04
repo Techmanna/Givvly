@@ -13,6 +13,7 @@ import {
   fetchProductReviews,
   fetchReviewEligibility,
   fetchShippingZones,
+  fetchActiveDiscounts,
   fetchVtuPlans,
   fetchVtuProviders,
   submitProductReview,
@@ -101,6 +102,14 @@ export function useShippingZones() {
     queryKey: catalogKeys.shippingZones(),
     queryFn: fetchShippingZones,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useActiveDiscounts() {
+  return useQuery({
+    queryKey: catalogKeys.activeDiscounts(),
+    queryFn: fetchActiveDiscounts,
+    staleTime: 60 * 1000,
   });
 }
 

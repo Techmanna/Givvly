@@ -114,4 +114,11 @@ export class CatalogController {
   async getShippingZones() {
     return this.catalogService.getShippingZones();
   }
+
+  @Public()
+  @Get("discounts/active")
+  @ApiOperation({ summary: "List active order/product discount rules for storefront preview" })
+  async getActiveDiscounts() {
+    return this.catalogService.getActiveDiscounts();
+  }
 }

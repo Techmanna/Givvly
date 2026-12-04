@@ -46,6 +46,10 @@ import {
   updateAdminRole,
   deleteAdminRole,
   assignUserAdminRole,
+  fetchAdminDiscounts,
+  createAdminDiscount,
+  updateAdminDiscount,
+  deleteAdminDiscount,
 } from "../api";
 import { adminKeys } from "../keys";
 
@@ -258,10 +262,11 @@ export function useRestoreAdminUser() {
   });
 }
 
-export function useAdminProducts() {
+export function useAdminProducts(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: adminKeys.products(),
     queryFn: () => fetchAdminProducts(),
+    enabled: options?.enabled ?? true,
   });
 }
 
@@ -575,6 +580,50 @@ export function useAssignUserAdminRole() {
       queryClient.invalidateQueries({
         queryKey: adminKeys.userDetail(variables.userId),
       });
+    },
+  });
+}
+
+export function useAdminDiscounts(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: adminKeys.discounts(),
+    queryFn: () => fetchAdminDiscounts(),
+    enabled: options?.enabled ?? true,
+  });
+}
+
+export function useCreateAdminDiscount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createAdminDiscount,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.discounts() });
+    },
+  });
+}
+
+export function useUpdateAdminDiscount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: Parameters<typeof updateAdminDiscount>[1];
+    }) => updateAdminDiscount(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.discounts() });
+    },
+  });
+}
+
+export function useDeleteAdminDiscount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminDiscount(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.discounts() });
     },
   });
 }

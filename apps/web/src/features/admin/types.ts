@@ -260,6 +260,7 @@ export type ProductVariant = {
   id: string;
   name: string;
   priceKobo: number;
+  compareAtPriceKobo?: number | null;
   costPriceKobo?: number | null;
   priceOverridden?: boolean;
   stock?: number | null;
@@ -273,6 +274,7 @@ export type AdminProduct = {
   name: string;
   description: string;
   priceKobo: number;
+  compareAtPriceKobo?: number | null;
   costPriceKobo?: number | null;
   priceOverridden?: boolean;
   category: string;
@@ -334,6 +336,7 @@ export type CreateProductInput = {
   name: string;
   description: string;
   priceKobo: number;
+  compareAtPriceKobo?: number | null;
   costPriceKobo?: number | null;
   priceOverridden?: boolean;
   category: string;

@@ -48,6 +48,7 @@ export function SavedAddressSelector({
   } = useSavedAddressStore();
 
   const [isImporting, setIsImporting] = React.useState(false);
+  const manualClearedRef = React.useRef(false);
 
   // Auto-import past orders on first load if store is completely empty
   React.useEffect(() => {
@@ -56,6 +57,18 @@ export function SavedAddressSelector({
       importFromPastOrders(pastOrders);
     }
   }, [addresses.length, pastOrders, importFromPastOrders, isImporting]);
+
+  // Auto-select the primary (default) or first saved address on initial load
+  React.useEffect(() => {
+    if (manualClearedRef.current) return;
+    if (selectedAddressId) return;
+    if (addresses.length === 0) return;
+
+    const primary = addresses.find((a) => a.isDefault) ?? addresses[0];
+    if (primary) {
+      onSelectAddress(primary);
+    }
+  }, [addresses, selectedAddressId, onSelectAddress]);
 
   if (addresses.length === 0 && pastOrders.length === 0) {
     return null;
@@ -73,37 +86,49 @@ export function SavedAddressSelector({
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:p-5">
+    <div className="space-y-3.5 rounded-2xl border border-border/80 bg-card/70 p-4 sm:p-5 shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <MapPin className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-          <h3 className="text-xs sm:text-sm font-bold text-foreground">
-            Presaved Delivery Addresses
-          </h3>
-          <Badge variant="secondary" className="text-[10px] px-1.5 py-0 font-medium">
-            {addresses.length} saved
-          </Badge>
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+            <MapPin className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-xs sm:text-sm font-bold text-foreground">
+                Presaved Delivery Addresses
+              </h3>
+              <Badge variant="secondary" className="text-[10px] px-1.5 py-0 font-medium">
+                {addresses.length} saved
+              </Badge>
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              Tap a saved destination to auto-fill recipient &amp; delivery details.
+            </p>
+          </div>
         </div>
         {selectedAddressId && onClearSelection && (
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
-            onClick={onClearSelection}
-            className="h-7 text-xs text-muted-foreground hover:text-foreground"
+            onClick={() => {
+              manualClearedRef.current = true;
+              onClearSelection();
+            }}
+            className="h-8 rounded-full px-3 text-xs font-medium"
           >
             <Plus className="mr-1 h-3.5 w-3.5" />
-            Enter different address
+            Use a new address
           </Button>
         )}
       </div>
 
-      <p className="text-[11px] sm:text-xs text-muted-foreground">
-        Pick any presaved destination below to 1-tap auto-fill your delivery details.
-      </p>
-
-      {/* Address Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+      {/* Address Cards Grid (single column if 1 address, 2 columns for multiple) */}
+      <div
+        className={`grid grid-cols-1 gap-3 pt-1 ${
+          addresses.length > 1 ? "sm:grid-cols-2" : ""
+        }`}
+      >
         {addresses.map((item) => {
           const isSelected = selectedAddressId === item.id;
           return (
@@ -112,90 +137,105 @@ export function SavedAddressSelector({
               role="button"
               tabIndex={0}
               onClick={() => {
+                manualClearedRef.current = false;
                 onSelectAddress(item);
-                toast.success(`Applied address: ${item.label || item.recipientName}`);
+                toast.success(`Selected address: ${item.label || item.recipientName}`);
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
+                  manualClearedRef.current = false;
                   onSelectAddress(item);
-                  toast.success(`Applied address: ${item.label || item.recipientName}`);
+                  toast.success(`Selected address: ${item.label || item.recipientName}`);
                 }
               }}
-              className={`group relative flex flex-col justify-between rounded-xl border p-3 text-left transition-all cursor-pointer ${
+              className={`group relative flex flex-col justify-between rounded-xl p-3.5 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
                 isSelected
-                  ? "border-primary bg-background shadow-xs ring-2 ring-primary/40"
-                  : "border-border/80 bg-background/80 hover:border-primary/50 hover:bg-background"
+                  ? "border-2 border-primary bg-primary/[0.04] shadow-xs"
+                  : "border border-border/80 bg-background hover:border-primary/45 hover:bg-muted/20"
               }`}
             >
-              <div>
-                <div className="flex items-center justify-between gap-2 pb-1.5">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    {getLabelIcon(item.label)}
-                    <span className="font-heading font-semibold text-xs text-foreground truncate">
-                      {item.label || item.recipientName || "Delivery Address"}
+              <div className="space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10">
+                      {getLabelIcon(item.label)}
                     </span>
-                    {item.isDefault && (
-                      <span className="rounded-full bg-emerald-500/10 px-1.5 py-0.2 text-[9px] font-bold text-emerald-700">
-                        Default
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span className="font-heading font-semibold text-xs sm:text-sm text-foreground truncate">
+                        {item.label || item.recipientName || "Delivery Address"}
                       </span>
-                    )}
+                      {item.isDefault && (
+                        <Badge
+                          variant="outline"
+                          className="border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"
+                        >
+                          Primary
+                        </Badge>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-0.5 shrink-0">
                     <button
                       type="button"
+                      title={item.isDefault ? "Primary address" : "Set as primary address"}
                       aria-label={item.isDefault ? "Default address" : "Set as default address"}
                       onClick={(e) => {
                         e.stopPropagation();
                         setDefaultAddress(item.id);
-                        toast.success(`Set "${item.label || item.recipientName}" as default address`);
+                        toast.success(`Set "${item.label || item.recipientName}" as primary address`);
                       }}
-                      className={`p-1 rounded-md hover:bg-muted text-muted-foreground transition-colors ${
+                      className={`p-1.5 rounded-lg hover:bg-muted text-muted-foreground transition-colors ${
                         item.isDefault ? "text-amber-500" : "hover:text-amber-500"
                       }`}
                     >
-                      <Star className={`h-3 w-3 ${item.isDefault ? "fill-amber-500" : ""}`} />
+                      <Star className={`h-3.5 w-3.5 ${item.isDefault ? "fill-amber-500" : ""}`} />
                     </button>
                     <button
                       type="button"
+                      title="Remove saved address"
                       aria-label="Delete this saved address"
                       onClick={(e) => {
                         e.stopPropagation();
                         deleteAddress(item.id);
                         toast.info("Address removed from saved list");
                       }}
-                      className="p-1 rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+                      className="p-1.5 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
                     >
-                      <Trash2 className="h-3 w-3" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
 
-                <div className="space-y-0.5 text-xs">
+                <div className="space-y-0.5 text-xs pl-8">
                   <p className="font-medium text-foreground truncate">
                     {item.recipientName}{" "}
                     <span className="font-mono text-muted-foreground font-normal">
                       • {item.recipientPhone}
                     </span>
                   </p>
-                  <p className="text-[11px] text-muted-foreground line-clamp-2">
+                  <p className="text-[11px] leading-relaxed text-muted-foreground line-clamp-2">
                     {item.street}, {item.area}, {item.city}, {item.state}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-2.5 pt-2 border-t border-border/40 flex items-center justify-between">
-                <span className="text-[10px] text-muted-foreground font-medium">
-                  {isSelected ? "Selected destination" : "Click to use this"}
+              <div className="mt-3 pt-2.5 border-t border-border/50 flex items-center justify-between pl-8">
+                <span
+                  className={`text-[11px] font-medium ${
+                    isSelected ? "text-primary font-semibold" : "text-muted-foreground"
+                  }`}
+                >
+                  {isSelected ? "Delivering to this address" : "Tap to use this address"}
                 </span>
                 <div
-                  className={`h-4 w-4 rounded-full flex items-center justify-center transition-colors ${
+                  className={`h-5 w-5 rounded-full flex items-center justify-center transition-colors ${
                     isSelected
                       ? "bg-primary text-primary-foreground"
                       : "border border-muted-foreground/30 group-hover:border-primary"
                   }`}
                 >
-                  {isSelected && <Check className="h-2.5 w-2.5" />}
+                  {isSelected && <Check className="h-3 w-3" />}
                 </div>
               </div>
             </div>

@@ -149,6 +149,7 @@ export class CatalogService {
       name: product.title,
       description: product.description,
       priceKobo: product.priceKobo,
+      compareAtPriceKobo: (product as any).compareAtPriceKobo ?? null,
       category: product.occasions?.[0] ?? "Gift",
       giftType: product.isDigital ? "DIGITAL" : "PHYSICAL",
       occasions: product.occasions ?? [],
@@ -706,6 +707,24 @@ export class CatalogService {
       where: { enabled: true },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     });
+  }
+
+  /**
+   * List currently active storefront discount rules (used for live cart/box previews).
+   */
+  async getActiveDiscounts() {
+    const now = new Date();
+    const rules = await this.prisma.discountRule.findMany({
+      where: {
+        isActive: true,
+        AND: [
+          { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+          { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+        ],
+      },
+      orderBy: [{ createdAt: "desc" }],
+    });
+    return rules;
   }
 }
 

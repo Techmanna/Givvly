@@ -54,6 +54,7 @@ export function ProductEditForm({
     name: "",
     slug: "",
     priceNaira: "",
+    compareAtPriceNaira: "",
     costPriceNaira: "",
     priceOverridden: false,
     mainCategory: "WEDDING",
@@ -147,6 +148,11 @@ export function ProductEditForm({
         name: product.name || "",
         slug: product.slug || "",
         priceNaira: String(Math.round(product.priceKobo / 100)),
+        compareAtPriceNaira:
+          product.compareAtPriceKobo !== null &&
+          product.compareAtPriceKobo !== undefined
+            ? String(Math.round(product.compareAtPriceKobo / 100))
+            : "",
         costPriceNaira:
           product.costPriceKobo !== null && product.costPriceKobo !== undefined
             ? String(Math.round(product.costPriceKobo / 100))
@@ -488,6 +494,14 @@ export function ProductEditForm({
           vendorName: editFormData.vendorName.trim(),
           packagingIncluded: editFormData.packagingIncluded.trim(),
           priceKobo: Math.round(priceNum * 100),
+          compareAtPriceKobo: (() => {
+            const cmp = editFormData.compareAtPriceNaira.trim()
+              ? parseFloat(editFormData.compareAtPriceNaira)
+              : null;
+            return cmp !== null && !isNaN(cmp) && cmp > priceNum
+              ? Math.round(cmp * 100)
+              : null;
+          })(),
           costPriceKobo:
             costPriceNum !== null && !isNaN(costPriceNum) && costPriceNum >= 0
               ? Math.round(costPriceNum * 100)
@@ -747,29 +761,63 @@ export function ProductEditForm({
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-foreground">
-            Price in Naira (₦) *
-          </label>
-          <Input
-            type="number"
-            min="100"
-            value={editFormData.priceNaira}
-            onChange={(e) =>
-              setEditFormData((prev) => ({
-                ...prev,
-                priceNaira: e.target.value,
-                priceOverridden: Boolean(prev.vendorId),
-              }))
-            }
-            required
-            className="text-xs"
-          />
-          {editFormData.priceNaira && !isNaN(parseFloat(editFormData.priceNaira)) && (
-            <p className="text-[11px] text-muted-foreground">
-              Catalog Value: <strong className="text-foreground">₦{parseFloat(editFormData.priceNaira).toLocaleString()}</strong>
-            </p>
-          )}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-foreground">
+              Selling Price in Naira (₦) *
+            </label>
+            <Input
+              type="number"
+              min="100"
+              value={editFormData.priceNaira}
+              onChange={(e) =>
+                setEditFormData((prev) => ({
+                  ...prev,
+                  priceNaira: e.target.value,
+                  priceOverridden: Boolean(prev.vendorId),
+                }))
+              }
+              required
+              className="text-xs"
+            />
+            {editFormData.priceNaira && !isNaN(parseFloat(editFormData.priceNaira)) && (
+              <p className="text-[11px] text-muted-foreground">
+                Catalog Value: <strong className="text-foreground">₦{parseFloat(editFormData.priceNaira).toLocaleString()}</strong>
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-foreground">
+              Compare-At / Was Price (₦, Optional Sale)
+            </label>
+            <Input
+              type="number"
+              min="100"
+              value={editFormData.compareAtPriceNaira}
+              onChange={(e) =>
+                setEditFormData((prev) => ({
+                  ...prev,
+                  compareAtPriceNaira: e.target.value,
+                }))
+              }
+              placeholder="Leave blank if not on sale"
+              className="text-xs"
+            />
+            {(() => {
+              const sell = parseFloat(editFormData.priceNaira);
+              const cmp = parseFloat(editFormData.compareAtPriceNaira);
+              if (!isNaN(sell) && !isNaN(cmp) && cmp > sell) {
+                const pct = Math.round(((cmp - sell) / cmp) * 100);
+                return (
+                  <p className="text-[11px] text-emerald-600 font-medium">
+                    Shows {pct}% OFF badge (Was ₦{cmp.toLocaleString()})
+                  </p>
+                );
+              }
+              return null;
+            })()}
+          </div>
         </div>
 
         <VendorPricingPreview
@@ -1305,37 +1353,58 @@ export function ProductEditForm({
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-foreground">Role</label>
-            <select
+            <Select
               value={editFormData.boxRole}
-              onChange={(e) =>
+              onValueChange={(val: "ITEM" | "GIFT_BOX") =>
                 setEditFormData((prev) => ({
                   ...prev,
-                  boxRole: e.target.value === "GIFT_BOX" ? "GIFT_BOX" : "ITEM",
+                  boxRole: val,
                 }))
               }
-              className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground"
             >
-              <option value="ITEM">Gift Item</option>
-              <option value="GIFT_BOX">Gift Box (Packaging)</option>
-            </select>
+              <SelectTrigger className="h-9 text-xs bg-background">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ITEM" className="text-xs">
+                  Gift Item
+                </SelectItem>
+                <SelectItem value="GIFT_BOX" className="text-xs">
+                  Gift Box (Packaging)
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-foreground">Size Tier</label>
-            <select
-              value={editFormData.boxSizeTier}
-              onChange={(e) =>
+            <Select
+              value={editFormData.boxSizeTier || "NONE"}
+              onValueChange={(val) =>
                 setEditFormData((prev) => ({
                   ...prev,
-                  boxSizeTier: e.target.value as "" | "SMALL" | "MEDIUM" | "LARGE",
+                  boxSizeTier:
+                    val === "NONE" ? "" : (val as "SMALL" | "MEDIUM" | "LARGE"),
                 }))
               }
-              className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground"
             >
-              <option value="">None / Standard</option>
-              <option value="SMALL">Small</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LARGE">Large</option>
-            </select>
+              <SelectTrigger className="h-9 text-xs bg-background">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="NONE" className="text-xs">
+                  None / Standard
+                </SelectItem>
+                <SelectItem value="SMALL" className="text-xs">
+                  Small
+                </SelectItem>
+                <SelectItem value="MEDIUM" className="text-xs">
+                  Medium
+                </SelectItem>
+                <SelectItem value="LARGE" className="text-xs">
+                  Large
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           {editFormData.boxRole === "GIFT_BOX" && (
             <div className="space-y-1.5">

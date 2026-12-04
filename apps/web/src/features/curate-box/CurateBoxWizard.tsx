@@ -14,7 +14,11 @@ import {
   Trash2,
 } from "lucide-react";
 import type { CatalogProduct, ProductVariant } from "@givvly/contracts";
-import { useCatalogProducts } from "@/features/catalog/hooks/useCatalog";
+import {
+  useActiveDiscounts,
+  useCatalogProducts,
+} from "@/features/catalog/hooks/useCatalog";
+import { previewOrderDiscount } from "@/features/orders/discount.util";
 import { Money } from "@/components/shared/Money";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -83,6 +87,7 @@ export function CurateBoxWizard({
   discountRule?: CuratedBoxDiscountRule | null;
 }) {
   const { data: queriedProducts, isLoading } = useCatalogProducts();
+  const { data: activeDiscounts = [] } = useActiveDiscounts();
   const products = initialProducts ?? queriedProducts ?? [];
 
   const addCuratedBox = useCartStore((s) => s.addCuratedBox);
@@ -226,16 +231,52 @@ export function CurateBoxWizard({
     ? (selectedBoxVariant?.priceKobo ?? selectedBox.priceKobo)
     : 0;
 
-  const pricing = React.useMemo(
-    () =>
-      calculateCuratedBoxPricing({
-        box: selectedBox,
-        boxPriceKobo: selectedBox ? effectiveBoxPriceKobo : undefined,
-        items: selectedItems,
-        discountRule,
-      }),
-    [selectedBox, effectiveBoxPriceKobo, selectedItems, discountRule],
-  );
+  const pricing = React.useMemo(() => {
+    const base = calculateCuratedBoxPricing({
+      box: selectedBox,
+      boxPriceKobo: selectedBox ? effectiveBoxPriceKobo : undefined,
+      items: selectedItems,
+      discountRule,
+    });
+    if (discountRule || activeDiscounts.length === 0 || !selectedBox) {
+      return base;
+    }
+    const dynamic = previewOrderDiscount({
+      rules: activeDiscounts,
+      hasCuratedBox: true,
+      items: [
+        {
+          productId: selectedBox.id,
+          qty: 1,
+          unitPriceKobo: effectiveBoxPriceKobo,
+          compareAtPriceKobo: selectedBox.compareAtPriceKobo ?? null,
+          isDigital: false,
+          isBoxPackaging: true,
+        },
+        ...selectedItems.map((i) => ({
+          productId: i.productId,
+          qty: i.qty,
+          unitPriceKobo: i.unitPriceKobo,
+          compareAtPriceKobo: i.product.compareAtPriceKobo ?? null,
+          isDigital: i.product.isDigital,
+          isBoxPackaging: false,
+        })),
+      ],
+    });
+    if (dynamic.discountKobo <= 0) return base;
+    return {
+      ...base,
+      discountKobo: dynamic.discountKobo,
+      discountLabel: dynamic.discountLabel ?? undefined,
+      totalKobo: Math.max(0, base.subtotalKobo - dynamic.discountKobo),
+    };
+  }, [
+    selectedBox,
+    effectiveBoxPriceKobo,
+    selectedItems,
+    discountRule,
+    activeDiscounts,
+  ]);
 
   const isOverCapacity =
     selectedBox !== null && pricing.totalItemCount > pricing.maxItems;

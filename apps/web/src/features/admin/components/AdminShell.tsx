@@ -28,6 +28,7 @@ import {
   Truck,
   TrendingUp,
   KeyRound,
+  Percent,
 } from "lucide-react";
 import { hasAdminPermission, type AdminPermission } from "@givvly/contracts";
 import { Button } from "@/components/ui/button";
@@ -81,6 +82,12 @@ const NAV_GROUPS: NavGroup[] = [
         label: "Gifts & Combos",
         icon: Package,
         requiredPermission: "products:read",
+      },
+      {
+        href: "/admin/discounts",
+        label: "Discounts & Promos",
+        icon: Percent,
+        requiredPermission: "discounts:read",
       },
       {
         href: "/admin/events",

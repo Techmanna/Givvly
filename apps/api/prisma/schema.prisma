@@ -540,9 +540,10 @@ model Product {
   slug          String         @unique
   title         String
   description   String
-  priceKobo       Int
-  costPriceKobo   Int?
-  priceOverridden Boolean        @default(false)
+  priceKobo          Int
+  compareAtPriceKobo Int?
+  costPriceKobo      Int?
+  priceOverridden    Boolean        @default(false)
   images        Json
   occasions     String[]
   relationships String[]
@@ -595,6 +596,9 @@ model Order {
   vatKobo          Int                  @default(0)
   packagingFeeKobo Int                  @default(0)
   feeKobo          Int                  @default(0)
+  discountKobo     Int                  @default(0)
+  discountRuleId   String?
+  discountLabel    String?
   totalKobo        Int
   shippingZoneId   String?
   shippingZoneName String?
@@ -618,6 +622,30 @@ model Order {
   @@index([status, createdAt(sort: Desc)])
   @@index([vendorId, status])
   @@index([eventId])
+}
+
+model DiscountRule {
+  id                 String    @id @default(uuid())
+  name               String
+  description        String?
+  isActive           Boolean   @default(true)
+  discountType       String    @default("PERCENTAGE") // PERCENTAGE | FIXED_AMOUNT
+  discountBps        Int       @default(0)
+  discountAmountKobo Int       @default(0)
+  maxDiscountKobo    Int?
+  triggerType        String    @default("MIN_ITEMS") // MIN_ITEMS | MIN_AMOUNT
+  minItems           Int?
+  minAmountKobo      Int?
+  scope              String    @default("ALL_PHYSICAL") // ALL_PHYSICAL | CURATED_BOX | SPECIFIC_PRODUCTS
+  productIds         String[]  @default([])
+  excludeSaleItems   Boolean   @default(true)
+  protectMargin      Boolean   @default(true)
+  startsAt           DateTime?
+  endsAt             DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([isActive, triggerType])
 }
 
 model ShippingZone {

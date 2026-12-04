@@ -25,4 +25,5 @@ export const adminKeys = {
   shippingZones: () => ["admin", "shipping-zones"] as const,
   roles: () => ["admin", "roles"] as const,
   permissions: () => ["admin", "permissions"] as const,
+  discounts: () => ["admin", "discounts"] as const,
 };

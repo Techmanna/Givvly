@@ -96,6 +96,12 @@ export function fetchShippingZones(): Promise<ShippingZone[]> {
   return api<ShippingZone[]>("/catalog/shipping-zones");
 }
 
+export function fetchActiveDiscounts(): Promise<
+  import("@givvly/contracts").DiscountRule[]
+> {
+  return api("/catalog/discounts/active");
+}
+
 export function fetchVtuProviders(
   type: BillSpotVtuType = "airtime"
 ): Promise<BillSpotProvidersResponse> {

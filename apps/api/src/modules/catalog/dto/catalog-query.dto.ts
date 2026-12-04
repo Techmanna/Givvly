@@ -106,6 +106,9 @@ export class CatalogProductResponseDto {
   @ApiProperty({ example: 3500000, description: "Price in kobo (3500000 kobo = ₦35,000)" })
   priceKobo: number;
 
+  @ApiPropertyOptional({ example: 4200000, nullable: true })
+  compareAtPriceKobo?: number | null;
+
   @ApiProperty({ example: "HOME" })
   category: string;
 

@@ -70,6 +70,12 @@ import {
   type UpdateAdminRoleDto,
   type AssignUserAdminRoleDto,
 } from "./dto/admin-roles.dto";
+import {
+  createDiscountRuleSchema,
+  updateDiscountRuleSchema,
+  type CreateDiscountRuleDto,
+  type UpdateDiscountRuleDto,
+} from "./dto/admin-discounts.dto";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { RolesGuard } from "../../common/guards/roles.guard";
 import { PermissionsGuard } from "../../common/guards/permissions.guard";
@@ -670,5 +676,47 @@ export class AdminController {
     @CurrentUser() admin: { id: string }
   ) {
     return this.adminService.deleteAdminRole(id, admin.id);
+  }
+
+  // ==================== DISCOUNTS & PROMOS ====================
+
+  @Get("discounts")
+  @RequirePermissions("discounts:read")
+  @ApiOperation({ summary: "List all configurable order & product discount rules" })
+  async listDiscountRules() {
+    return this.adminService.listDiscountRules();
+  }
+
+  @Post("discounts")
+  @RequirePermissions("discounts:write")
+  @ApiOperation({ summary: "Create a configurable discount rule" })
+  @UsePipes(new ZodValidationPipe(createDiscountRuleSchema))
+  async createDiscountRule(
+    @Body() dto: CreateDiscountRuleDto,
+    @CurrentUser() admin: { id: string }
+  ) {
+    return this.adminService.createDiscountRule(dto, admin.id);
+  }
+
+  @Patch("discounts/:id")
+  @RequirePermissions("discounts:write")
+  @ApiOperation({ summary: "Update or toggle a discount rule" })
+  @UsePipes(new ZodValidationPipe(updateDiscountRuleSchema))
+  async updateDiscountRule(
+    @Param("id") id: string,
+    @Body() dto: UpdateDiscountRuleDto,
+    @CurrentUser() admin: { id: string }
+  ) {
+    return this.adminService.updateDiscountRule(id, dto, admin.id);
+  }
+
+  @Delete("discounts/:id")
+  @RequirePermissions("discounts:write")
+  @ApiOperation({ summary: "Delete a discount rule" })
+  async deleteDiscountRule(
+    @Param("id") id: string,
+    @CurrentUser() admin: { id: string }
+  ) {
+    return this.adminService.deleteDiscountRule(id, admin.id);
   }
 }

@@ -19,6 +19,7 @@ export {
 } from "./components/AdminOrderDetailView";
 export { UserManagementView } from "./components/UserManagementView";
 export { RolesManagementView } from "./components/RolesManagementView";
+export { DiscountManagementView } from "./components/DiscountManagementView";
 export { AdminShell } from "./components/AdminShell";
 export {
   AdminConsoleView,

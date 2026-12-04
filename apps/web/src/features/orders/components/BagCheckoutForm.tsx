@@ -44,7 +44,11 @@ import { PaymentGatewayModal } from "./PaymentGatewayModal";
 import { openGatewayCheckout } from "@/features/gifts/monnify";
 import { verifyOrderPayment } from "../api";
 import { useCreateDirectOrder, useOrdersList } from "../hooks/useOrders";
-import { useShippingZones } from "@/features/catalog/hooks/useCatalog";
+import {
+  useActiveDiscounts,
+  useShippingZones,
+} from "@/features/catalog/hooks/useCatalog";
+import { previewOrderDiscount } from "../discount.util";
 import {
   SavedAddressSelector,
   SaveAddressToggle,
@@ -237,6 +241,7 @@ export function BagCheckoutForm() {
   };
 
   const { data: shippingZones = [] } = useShippingZones();
+  const { data: activeDiscounts = [] } = useActiveDiscounts();
   const [selectedShippingZoneId, setSelectedShippingZoneId] = React.useState<string>("");
 
   React.useEffect(() => {
@@ -252,14 +257,56 @@ export function BagCheckoutForm() {
     [shippingZones, selectedShippingZoneId]
   );
 
+  const discountPreview = React.useMemo(() => {
+    const flatItems = items.flatMap((i) => {
+      if (i.curatedBox) {
+        return [
+          {
+            productId: i.curatedBox.boxProductId,
+            qty: i.qty,
+            unitPriceKobo: i.curatedBox.boxPriceKobo,
+            isDigital: false,
+            isBoxPackaging: true,
+          },
+          ...i.curatedBox.items.map((inner) => ({
+            productId: inner.productId,
+            qty: inner.qty * i.qty,
+            unitPriceKobo: inner.priceKobo,
+            isDigital: false,
+            isBoxPackaging: false,
+          })),
+        ];
+      }
+      return [
+        {
+          productId: i.id,
+          qty: i.qty,
+          unitPriceKobo: i.priceKobo,
+          isDigital: i.isDigital,
+          isBoxPackaging: false,
+        },
+      ];
+    });
+
+    return previewOrderDiscount({
+      rules: activeDiscounts,
+      items: flatItems,
+      hasCuratedBox: items.some((i) => Boolean(i.curatedBox)),
+    });
+  }, [activeDiscounts, items]);
+
+  const discountedSubtotalKobo = Math.max(
+    0,
+    subtotalKobo - discountPreview.discountKobo
+  );
   const shippingFeeKobo = selectedShippingZone?.priceKobo ?? 0;
   const vatCalc = React.useMemo(
     () =>
       calculateOrderVatAndTotal({
-        subtotalKobo,
+        subtotalKobo: discountedSubtotalKobo,
         shippingFeeKobo,
       }),
-    [subtotalKobo, shippingFeeKobo]
+    [discountedSubtotalKobo, shippingFeeKobo]
   );
   const smsFeeKobo = sendRecipientSms ? SMS_FEE_PER_RECIPIENT_KOBO : 0;
   const grandTotalKobo = vatCalc.totalKobo + smsFeeKobo;
@@ -1069,6 +1116,17 @@ export function BagCheckoutForm() {
                   <span>Gifts Subtotal ({totalCount} items)</span>
                   <Money amountKobo={subtotalKobo} className="font-medium text-foreground" />
                 </div>
+
+                {discountPreview.discountKobo > 0 && (
+                  <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400 font-medium">
+                    <span>
+                      Discount ({discountPreview.discountLabel ?? "Promo"})
+                    </span>
+                    <span>
+                      -<Money amountKobo={discountPreview.discountKobo} />
+                    </span>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between text-muted-foreground">
                   <span>VAT (7.5% on gifts)</span>
