@@ -420,3 +420,10 @@ export function deletePayoutAccount(): Promise<{ deleted: boolean }> {
   });
 }
 
+
+export async function deleteMediaFile(mediaId: string): Promise<void> {
+  if (!mediaId) return;
+  await api(`/uploads/${encodeURIComponent(mediaId)}`, {
+    method: "DELETE",
+  });
+}

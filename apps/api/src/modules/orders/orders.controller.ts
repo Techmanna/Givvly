@@ -101,6 +101,42 @@ export class OrdersController {
   }
 
   @Public()
+  @Get("orders/pay/:token")
+  @ApiOperation({ summary: "Get public order summary & payment options by tracking token" })
+  @ApiParam({ name: "token", description: "Order tracking token or ID" })
+  async getPublicPaymentDetails(@Param("token") token: string) {
+    return this.ordersService.getPublicPaymentDetails(token);
+  }
+
+  @Public()
+  @Post("orders/pay/:token/gateway")
+  @ApiOperation({ summary: "Initialize gateway payment for a shareable order payment link" })
+  @ApiParam({ name: "token", description: "Order tracking token or ID" })
+  async initializePublicOrderGatewayPayment(
+    @Param("token") token: string,
+    @Body() body?: { callbackUrl?: string }
+  ) {
+    return this.ordersService.initializePublicOrderGatewayPayment(token, body?.callbackUrl);
+  }
+
+  @Public()
+  @Post("orders/pay/:token/bank-transfer")
+  @ApiOperation({ summary: "Submit manual bank transfer details for admin verification" })
+  @ApiParam({ name: "token", description: "Order tracking token or ID" })
+  async submitManualBankTransfer(
+    @Param("token") token: string,
+    @Body()
+    body: {
+      senderName: string;
+      bankReference?: string;
+      proofUrl?: string;
+      note?: string;
+    }
+  ) {
+    return this.ordersService.submitManualBankTransfer(token, body);
+  }
+
+  @Public()
   @Post("orders/:id/pay")
   @ApiOperation({ summary: "Re-initialize payment for a PENDING_PAYMENT order" })
   @ApiParam({ name: "id", description: "Order UUID" })

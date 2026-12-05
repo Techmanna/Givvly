@@ -47,6 +47,10 @@ import {
 import {
   UpdateOrderStatusDto,
   updateOrderStatusSchema,
+  type CreateAdminOrderInput,
+  createAdminOrderSchema,
+  type VerifyManualPaymentInput,
+  verifyManualPaymentSchema,
 } from "./dto/admin-orders.dto";
 import {
   UpdateAdminEventStatusDto,
@@ -253,6 +257,18 @@ export class AdminController {
     });
   }
 
+  @Post("orders")
+  @RequirePermissions("orders:create")
+  @ApiOperation({ summary: "Create an order on behalf of a customer and generate a payment link" })
+  @ApiOkResponse({ description: "Order created in PENDING_PAYMENT with shareable paymentPath." })
+  @UsePipes(new ZodValidationPipe(createAdminOrderSchema))
+  async createAdminOrder(
+    @Body() dto: CreateAdminOrderInput,
+    @CurrentUser() admin: { id: string }
+  ) {
+    return this.adminService.createAdminOrder(dto, admin.id);
+  }
+
   @Get("orders/:id")
   @RequirePermissions("orders:read")
   @ApiOperation({ summary: "Get detailed order information by ID" })
@@ -274,6 +290,20 @@ export class AdminController {
     @CurrentUser() admin: { id: string }
   ) {
     return this.adminService.updateOrderStatus(id, dto, admin.id);
+  }
+
+  @Post("orders/:id/verify-manual-payment")
+  @RequirePermissions("payments:verify_manual")
+  @ApiOperation({ summary: "Verify and confirm a manual bank transfer payment for an order" })
+  @ApiParam({ name: "id", description: "Order UUID" })
+  @ApiOkResponse({ description: "Manual bank transfer verified and order marked CONFIRMED." })
+  @UsePipes(new ZodValidationPipe(verifyManualPaymentSchema))
+  async verifyManualOrderPayment(
+    @Param("id") id: string,
+    @Body() dto: VerifyManualPaymentInput,
+    @CurrentUser() admin: { id: string }
+  ) {
+    return this.adminService.verifyManualOrderPayment(id, dto, admin.id);
   }
 
   @Post("orders/:id/provide-quote")
@@ -618,10 +648,18 @@ export class AdminController {
 
   @Patch("settings")
   @RequirePermissions("settings:write")
-  @ApiOperation({ summary: "Update platform settings (event auto-archive lifecycle)" })
+  @ApiOperation({ summary: "Update platform settings (event auto-archive lifecycle & official bank)" })
   async updatePlatformSettings(
     @Body()
-    dto: { autoArchiveEnabled?: boolean; archiveAfterHours?: number },
+    dto: {
+      autoArchiveEnabled?: boolean;
+      archiveAfterHours?: number;
+      officialBankAccount?: {
+        bankName?: string;
+        accountNumber?: string;
+        accountName?: string;
+      };
+    },
     @CurrentUser("id") adminId?: string
   ) {
     return this.adminService.updatePlatformSettings(dto, adminId);

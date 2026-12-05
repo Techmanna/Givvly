@@ -41,7 +41,12 @@ import {
   UpdateAdminVendorDto,
   ForwardOrderToVendorDto,
 } from "./dto/admin-product.dto";
-import { UpdateOrderStatusDto } from "./dto/admin-orders.dto";
+import {
+  UpdateOrderStatusDto,
+  type CreateAdminOrderInput,
+  type VerifyManualPaymentInput,
+} from "./dto/admin-orders.dto";
+import * as crypto from "crypto";
 import { ResolveDisputeDto, IssueRefundDto } from "./dto/admin-disputes.dto";
 import { canOrderTransition } from "../orders/order-state-machine";
 import { ProvideBespokeQuoteInput } from "../orders/dto/bespoke-wish.dto";
@@ -943,6 +948,264 @@ export class AdminService {
     }
 
     return updated;
+  }
+
+  async createAdminOrder(dto: CreateAdminOrderInput, adminId: string) {
+    const productIds = Array.from(
+      new Set(dto.items.map((i) => i.productId).filter((id): id is string => Boolean(id)))
+    );
+
+    const products =
+      productIds.length > 0
+        ? await this.prisma.product.findMany({
+            where: { id: { in: productIds } },
+          })
+        : [];
+    const productMap = new Map(products.map((p) => [p.id, p]));
+
+    const resolvedItems: Array<{
+      productId: string;
+      title: string;
+      qty: number;
+      unitPriceKobo: number;
+    }> = [];
+    let firstVendorId: string | null = null;
+
+    for (const item of dto.items) {
+      if (item.productId) {
+        const product = productMap.get(item.productId);
+        if (!product) {
+          throw new NotFoundException(`Product '${item.productId}' not found`);
+        }
+        if (!firstVendorId && product.vendorId) {
+          firstVendorId = product.vendorId;
+        }
+        const customSuffix = item.personalizationText?.trim()
+          ? ` [Custom: ${item.personalizationText.trim()}]`
+          : "";
+        resolvedItems.push({
+          productId: product.id,
+          title: `${item.title?.trim() || product.title}${customSuffix}`,
+          qty: item.qty,
+          unitPriceKobo:
+            typeof item.unitPriceKobo === "number" ? item.unitPriceKobo : product.priceKobo,
+        });
+      } else {
+        const customSuffix = item.personalizationText?.trim()
+          ? ` [Custom: ${item.personalizationText.trim()}]`
+          : "";
+        resolvedItems.push({
+          productId: `custom_${crypto.randomBytes(6).toString("hex")}`,
+          title: `${item.title!.trim()}${customSuffix}`,
+          qty: item.qty,
+          unitPriceKobo: item.unitPriceKobo!,
+        });
+      }
+    }
+
+    const subtotalKobo = resolvedItems.reduce(
+      (sum, item) => sum + item.unitPriceKobo * item.qty,
+      0
+    );
+
+    let shippingZoneName: string | null = null;
+    let deliveryFeeKobo =
+      typeof dto.customDeliveryFeeKobo === "number" ? dto.customDeliveryFeeKobo : 0;
+
+    if (dto.shippingZoneId) {
+      const zone = await this.prisma.shippingZone.findUnique({
+        where: { id: dto.shippingZoneId },
+      });
+      if (!zone) {
+        throw new NotFoundException(`Shipping zone '${dto.shippingZoneId}' not found`);
+      }
+      shippingZoneName = zone.name;
+      if (typeof dto.customDeliveryFeeKobo !== "number") {
+        deliveryFeeKobo = zone.priceKobo;
+      }
+    }
+
+    const discountKobo = Math.min(dto.discountKobo ?? 0, subtotalKobo);
+    const discountedSubtotalKobo = Math.max(0, subtotalKobo - discountKobo);
+    const vatRate = 0.075;
+    const giftVatKobo = Math.round(discountedSubtotalKobo * vatRate);
+    const shippingVatKobo =
+      deliveryFeeKobo > 0
+        ? deliveryFeeKobo - Math.round(deliveryFeeKobo / (1 + vatRate))
+        : 0;
+    const vatKobo = giftVatKobo + shippingVatKobo;
+    const totalKobo = discountedSubtotalKobo + giftVatKobo + deliveryFeeKobo;
+
+    const orderNumber = `GIV-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+    const trackingToken = `trk_${crypto.randomBytes(12).toString("hex")}`;
+
+    const order = await this.prisma.order.create({
+      data: {
+        number: orderNumber,
+        buyerEmail: dto.buyerEmail,
+        vendorId: firstVendorId,
+        recipientName: dto.recipientName,
+        recipientPhone: dto.recipientPhone,
+        address: dto.address,
+        giftNote: dto.giftNote || null,
+        status: OrderStatus.PENDING_PAYMENT,
+        subtotalKobo,
+        deliveryFeeKobo,
+        vatKobo,
+        discountKobo,
+        discountLabel: discountKobo > 0 ? "Admin Custom Discount" : null,
+        totalKobo,
+        shippingZoneId: dto.shippingZoneId ?? null,
+        shippingZoneName,
+        trackingToken,
+        customWishData: {
+          isAdminAssisted: true,
+          createdByAdminId: adminId,
+          customerName: dto.customerName || null,
+          buyerPhone: dto.buyerPhone || null,
+        },
+        items: {
+          create: resolvedItems,
+        },
+        history: {
+          create: [
+            {
+              status: OrderStatus.PENDING_PAYMENT,
+              note: dto.adminNote?.trim()
+                ? `Order created by admin on behalf of customer. Note: ${dto.adminNote.trim()}`
+                : "Order created by admin on behalf of customer. Awaiting payment.",
+              actorId: adminId,
+            },
+          ],
+        },
+      },
+      include: { items: true, payment: true, history: true },
+    });
+
+    await this.logAudit(adminId, "ADMIN_ORDER_CREATE", "Order", order.id, {
+      orderNumber: order.number,
+      buyerEmail: dto.buyerEmail,
+      totalKobo,
+      itemsCount: resolvedItems.length,
+    });
+
+    return {
+      order,
+      paymentPath: `/pay/${order.trackingToken}`,
+    };
+  }
+
+  async verifyManualOrderPayment(
+    orderId: string,
+    dto: VerifyManualPaymentInput,
+    adminId: string
+  ) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { payment: true, items: true },
+    });
+
+    if (!order) {
+      throw new NotFoundException(`Order '${orderId}' not found`);
+    }
+
+    if (
+      order.status === OrderStatus.CONFIRMED ||
+      order.status === OrderStatus.PACKED ||
+      order.status === OrderStatus.SHIPPED ||
+      order.status === OrderStatus.DELIVERED
+    ) {
+      throw new BadRequestException("Order payment is already confirmed.");
+    }
+
+    if (
+      order.status === OrderStatus.CANCELLED ||
+      order.status === OrderStatus.REFUNDED
+    ) {
+      throw new BadRequestException(`Cannot verify payment for order in status '${order.status}'.`);
+    }
+
+    const verifiedAt = new Date();
+    const verificationMeta = {
+      verifiedByAdminId: adminId,
+      verifiedAt: verifiedAt.toISOString(),
+      bankReference: dto.bankReference,
+      senderName: dto.senderName || null,
+      note: dto.note || null,
+    };
+
+    const updatedOrder = await this.prisma.$transaction(async (tx) => {
+      if (order.payment) {
+        const prevMeta =
+          order.payment.metadata && typeof order.payment.metadata === "object"
+            ? (order.payment.metadata as Record<string, unknown>)
+            : {};
+        await tx.payment.update({
+          where: { id: order.payment.id },
+          data: {
+            status: PaymentStatus.SUCCESS,
+            provider: "BANK_TRANSFER",
+            channel: "bank_transfer",
+            paidAt: verifiedAt,
+            metadata: {
+              ...prevMeta,
+              manualVerification: verificationMeta,
+            },
+          },
+        });
+      } else {
+        const payment = await tx.payment.create({
+          data: {
+            reference: `bt_${crypto.randomBytes(8).toString("hex")}`,
+            currency: "NGN",
+            amountKobo: order.totalKobo,
+            feeKobo: 0,
+            status: PaymentStatus.SUCCESS,
+            provider: "BANK_TRANSFER",
+            channel: "bank_transfer",
+            payerEmail: order.buyerEmail,
+            paidAt: verifiedAt,
+            metadata: {
+              orderId: order.id,
+              orderNumber: order.number,
+              manualVerification: verificationMeta,
+            },
+          },
+        });
+        await tx.order.update({
+          where: { id: order.id },
+          data: { paymentId: payment.id },
+        });
+      }
+
+      return tx.order.update({
+        where: { id: order.id },
+        data: {
+          status: OrderStatus.CONFIRMED,
+          history: {
+            create: [
+              {
+                status: OrderStatus.CONFIRMED,
+                note: `Manual bank transfer verified by admin (Bank Ref: ${dto.bankReference}${
+                  dto.senderName ? `, Sender: ${dto.senderName}` : ""
+                })${dto.note ? `. ${dto.note}` : ""}`,
+                actorId: adminId,
+              },
+            ],
+          },
+        },
+        include: { items: true, payment: true, history: true },
+      });
+    });
+
+    await this.logAudit(adminId, "ORDER_MANUAL_PAYMENT_VERIFIED", "Order", order.id, {
+      orderNumber: order.number,
+      bankReference: dto.bankReference,
+      senderName: dto.senderName,
+      totalKobo: order.totalKobo,
+    });
+
+    return updatedOrder;
   }
 
   // ==================== USERS ====================
@@ -3200,9 +3463,14 @@ export class AdminService {
   }
 
   async getPlatformSettings() {
-    const setting = await (this.prisma as any).platformSetting?.findUnique({
-      where: { key: "event_lifecycle" },
-    });
+    const [setting, bankSetting] = await Promise.all([
+      (this.prisma as any).platformSetting?.findUnique({
+        where: { key: "event_lifecycle" },
+      }),
+      (this.prisma as any).platformSetting?.findUnique({
+        where: { key: "official_bank_account" },
+      }),
+    ]);
     const val = (setting?.value as Record<string, unknown>) || {};
     const autoArchiveEnabled =
       typeof val.autoArchiveEnabled === "boolean"
@@ -3214,17 +3482,42 @@ export class AdminService {
         ? Math.round(rawHours)
         : 24;
 
+    const bankVal = (bankSetting?.value as Record<string, unknown>) || {};
+    const officialBankAccount = {
+      bankName:
+        (typeof bankVal.bankName === "string" && bankVal.bankName.trim()) ||
+        process.env.GIVVLY_BANK_NAME ||
+        "",
+      accountNumber:
+        (typeof bankVal.accountNumber === "string" && bankVal.accountNumber.trim()) ||
+        process.env.GIVVLY_BANK_ACCOUNT_NUMBER ||
+        "",
+      accountName:
+        (typeof bankVal.accountName === "string" && bankVal.accountName.trim()) ||
+        process.env.GIVVLY_BANK_ACCOUNT_NAME ||
+        "",
+    };
+
     return {
       eventLifecycle: {
         autoArchiveEnabled,
         archiveAfterHours,
       },
-      updatedAt: setting?.updatedAt ?? null,
+      officialBankAccount,
+      updatedAt: setting?.updatedAt ?? bankSetting?.updatedAt ?? null,
     };
   }
 
   async updatePlatformSettings(
-    dto: { autoArchiveEnabled?: boolean; archiveAfterHours?: number },
+    dto: {
+      autoArchiveEnabled?: boolean;
+      archiveAfterHours?: number;
+      officialBankAccount?: {
+        bankName?: string;
+        accountNumber?: string;
+        accountName?: string;
+      };
+    },
     adminId?: string
   ) {
     const current = await this.getPlatformSettings();
@@ -3256,18 +3549,43 @@ export class AdminService {
       },
     });
 
+    let officialBankAccount = current.officialBankAccount;
+    if (dto.officialBankAccount) {
+      officialBankAccount = {
+        bankName: dto.officialBankAccount.bankName?.trim() ?? current.officialBankAccount.bankName,
+        accountNumber:
+          dto.officialBankAccount.accountNumber?.trim() ??
+          current.officialBankAccount.accountNumber,
+        accountName:
+          dto.officialBankAccount.accountName?.trim() ?? current.officialBankAccount.accountName,
+      };
+      await (this.prisma as any).platformSetting.upsert({
+        where: { key: "official_bank_account" },
+        create: {
+          key: "official_bank_account",
+          value: officialBankAccount,
+          updatedBy: adminId ?? null,
+        },
+        update: {
+          value: officialBankAccount,
+          updatedBy: adminId ?? null,
+        },
+      });
+    }
+
     if (adminId) {
       await this.logAudit(
         adminId,
         "ADMIN_SETTINGS_UPDATE",
         "PlatformSetting",
         "event_lifecycle",
-        { autoArchiveEnabled, archiveAfterHours }
+        { autoArchiveEnabled, archiveAfterHours, officialBankAccount }
       );
     }
 
     return {
       eventLifecycle: { autoArchiveEnabled, archiveAfterHours },
+      officialBankAccount,
       updatedAt: saved.updatedAt,
     };
   }

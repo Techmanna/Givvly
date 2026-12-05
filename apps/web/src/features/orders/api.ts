@@ -255,3 +255,105 @@ export async function payBespokeWishQuote(
   return res?.data ?? res;
 }
 
+export type PublicOrderPaymentDetails = {
+  order: {
+    id: string;
+    number: string;
+    trackingToken: string;
+    status: string;
+    buyerEmail: string;
+    customerName?: string | null;
+    recipientName: string;
+    recipientPhone?: string | null;
+    address?: {
+      street?: string;
+      area?: string;
+      city?: string;
+      state?: string;
+    } | null;
+    giftNote?: string | null;
+    subtotalKobo: number;
+    deliveryFeeKobo: number;
+    vatKobo: number;
+    discountKobo: number;
+    totalKobo: number;
+    shippingZoneName?: string | null;
+    createdAt: string;
+    items: Array<{
+      id: string;
+      title: string;
+      qty: number;
+      unitPriceKobo: number;
+    }>;
+  };
+  payment: {
+    id: string;
+    reference: string;
+    status: string;
+    provider?: string | null;
+    channel?: string | null;
+    paidAt?: string | null;
+    metadata?: Record<string, unknown> | null;
+  } | null;
+  officialBankAccount: {
+    bankName: string;
+    accountNumber: string;
+    accountName: string;
+  };
+};
+
+export async function fetchPublicOrderPayment(
+  token: string
+): Promise<PublicOrderPaymentDetails> {
+  const signal =
+    typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+      ? AbortSignal.timeout(10_000)
+      : undefined;
+  const res = await api<any>(`/orders/pay/${encodeURIComponent(token)}`, {
+    signal,
+  });
+  return res?.data ?? res;
+}
+
+export async function initializePublicOrderGatewayPayment(
+  token: string,
+  callbackUrl?: string
+): Promise<{
+  orderId: string;
+  orderNumber: string;
+  totalKobo: number;
+  authorizationUrl: string;
+  reference: string;
+}> {
+  const resolvedCallbackUrl =
+    callbackUrl ??
+    (typeof window !== "undefined"
+      ? `${window.location.origin}/pay/${encodeURIComponent(token)}`
+      : undefined);
+  const res = await api<any>(`/orders/pay/${encodeURIComponent(token)}/gateway`, {
+    method: "POST",
+    body: resolvedCallbackUrl ? { callbackUrl: resolvedCallbackUrl } : undefined,
+  });
+  return res?.data ?? res;
+}
+
+export async function submitManualBankTransfer(
+  token: string,
+  payload: {
+    senderName: string;
+    bankReference?: string;
+    proofUrl?: string;
+    note?: string;
+  }
+): Promise<{
+  status: string;
+  reference: string;
+  message: string;
+}> {
+  const res = await api<any>(`/orders/pay/${encodeURIComponent(token)}/bank-transfer`, {
+    method: "POST",
+    body: payload,
+  });
+  return res?.data ?? res;
+}
+

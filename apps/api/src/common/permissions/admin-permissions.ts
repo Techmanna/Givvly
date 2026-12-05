@@ -19,6 +19,7 @@ export interface AdminPermissionDefinition {
 export const ADMIN_PERMISSION_KEYS = [
   "overview:read",
   "orders:read",
+  "orders:create",
   "orders:update_status",
   "orders:quote",
   "orders:forward_vendor",
@@ -41,6 +42,7 @@ export const ADMIN_PERMISSION_KEYS = [
   "users:read",
   "users:manage_status",
   "payments:read",
+  "payments:verify_manual",
   "payouts:read",
   "payouts:approve",
   "ledger:read",
@@ -71,6 +73,13 @@ export const ADMIN_PERMISSIONS: readonly AdminPermissionDefinition[] = [
     label: "View Orders & Quotes",
     description: "Inspect orders, delivery tracking, quotes, and fulfillment details.",
     isWrite: false,
+  },
+  {
+    key: "orders:create",
+    group: "Orders & Shipping",
+    label: "Create Orders for Customers",
+    description: "Create orders on behalf of customers and generate shareable payment links.",
+    isWrite: true,
   },
   {
     key: "orders:update_status",
@@ -229,6 +238,14 @@ export const ADMIN_PERMISSIONS: readonly AdminPermissionDefinition[] = [
     label: "View Payment Inflows",
     description: "Inspect gateway payment records, references, and statuses.",
     isWrite: false,
+  },
+  {
+    key: "payments:verify_manual",
+    group: "Financial Ledger",
+    label: "Verify Manual Bank Transfers",
+    description: "Verify and confirm manual bank transfer payments before marking orders paid.",
+    isWrite: true,
+    isSensitive: true,
   },
   {
     key: "payouts:read",

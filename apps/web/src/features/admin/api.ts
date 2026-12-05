@@ -550,6 +550,55 @@ export function updateAdminOrderStatus(
   });
 }
 
+export type CreateAdminOrderPayload = {
+  customerName?: string;
+  buyerEmail: string;
+  buyerPhone?: string;
+  recipientName: string;
+  recipientPhone: string;
+  address: {
+    street: string;
+    area: string;
+    city: string;
+    state: string;
+  };
+  shippingZoneId?: string;
+  customDeliveryFeeKobo?: number;
+  discountKobo?: number;
+  giftNote?: string;
+  adminNote?: string;
+  items: Array<{
+    productId?: string;
+    title?: string;
+    qty: number;
+    unitPriceKobo?: number;
+    personalizationText?: string;
+  }>;
+};
+
+export function createAdminOrder(payload: CreateAdminOrderPayload) {
+  return api<{ order: Order & { trackingToken: string }; paymentPath: string }>(
+    "/admin/orders",
+    {
+      method: "POST",
+      body: payload,
+    }
+  );
+}
+
+export function verifyManualOrderPayment(
+  orderId: string,
+  payload: { bankReference: string; senderName?: string; note?: string }
+) {
+  return api<Order>(
+    `/admin/orders/${encodeURIComponent(orderId)}/verify-manual-payment`,
+    {
+      method: "POST",
+      body: payload,
+    }
+  );
+}
+
 export async function fetchAdminBespokeQuotes(): Promise<import("@givvly/contracts").BespokeWishPackageDetail[]> {
   const res = await api<any>("/admin/orders/quotes");
   return Array.isArray(res) ? res : (res?.orders ?? res?.quotes ?? res?.data ?? []);

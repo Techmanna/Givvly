@@ -289,6 +289,8 @@ export class MediaController {
     return this.mediaService.completeUpload(mediaId, user) as any;
   }
 
+  @Public()
+  @Throttle({ short: { ttl: 10_000, limit: 10 }, default: { ttl: 60_000, limit: 30 } })
   @Delete(":mediaId")
   @ApiOperation({ summary: "Delete media asset from storage and database" })
   @ApiParam({ name: "mediaId", description: "Media record UUID" })

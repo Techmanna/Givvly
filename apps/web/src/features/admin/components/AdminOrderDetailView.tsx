@@ -60,6 +60,7 @@ import {
   useForwardOrderToVendor,
   useIssueAdminRefund,
   useUpdateAdminOrderStatus,
+  useVerifyManualOrderPayment,
 } from "../hooks/useAdmin";
 import type { AdminAddressPayload } from "../types";
 import { verifyOrderPayment } from "@/features/orders/api";
@@ -74,10 +75,12 @@ export function AdminOrderDetailView({ orderId }: AdminOrderDetailViewProps) {
   const canUpdateStatus = can("orders:update_status");
   const canForwardVendor = can("orders:forward_vendor");
   const canRefund = can("orders:refund");
+  const canVerifyManualPayment = can("payments:verify_manual");
 
   const { data: order, isLoading, isError, error, refetch, isRefetching } =
     useAdminOrderDetail(orderId);
   const updateStatusMutation = useUpdateAdminOrderStatus();
+  const verifyManualMutation = useVerifyManualOrderPayment();
   const vendorsQuery = useAdminVendors({ enabled: can("vendors:read") });
   const forwardMutation = useForwardOrderToVendor();
   const issueRefundMutation = useIssueAdminRefund();
@@ -90,6 +93,10 @@ export function AdminOrderDetailView({ orderId }: AdminOrderDetailViewProps) {
   const [refundDestination, setRefundDestination] = useState<"ORIGINAL" | "WALLET">("ORIGINAL");
   const [refundReason, setRefundReason] = useState("");
   const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
+  const [isManualVerifyOpen, setIsManualVerifyOpen] = useState(false);
+  const [manualBankRef, setManualBankRef] = useState("");
+  const [manualSenderName, setManualSenderName] = useState("");
+  const [manualVerifyNote, setManualVerifyNote] = useState("");
 
   const handleVerifyPayment = async () => {
     if (!order) return;
@@ -372,6 +379,24 @@ export function AdminOrderDetailView({ orderId }: AdminOrderDetailViewProps) {
                 <span>
                   {isVerifyingPayment ? "Verifying..." : "Verify Payment"}
                 </span>
+              </Button>
+            )}
+
+          {canVerifyManualPayment &&
+            (order.status === "PENDING_PAYMENT" || order.status === "QUOTED") && (
+              <Button
+                size="sm"
+                onClick={() => {
+                  const sub = (order.payment as any)?.metadata?.transferSubmission;
+                  setManualBankRef(sub?.bankReference || "");
+                  setManualSenderName(sub?.senderName || "");
+                  setManualVerifyNote("");
+                  setIsManualVerifyOpen(true);
+                }}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm text-xs"
+              >
+                <ShieldCheck className="mr-1.5 h-3.5 w-3.5" />
+                <span>Verify Bank Transfer</span>
               </Button>
             )}
 
@@ -886,6 +911,42 @@ export function AdminOrderDetailView({ orderId }: AdminOrderDetailViewProps) {
                   <Copy className="mr-1.5 h-3.5 w-3.5" />
                   <span>Copy Public Tracking Link</span>
                 </Button>
+
+                {(order.status === "PENDING_PAYMENT" || order.status === "QUOTED") && (
+                  <>
+                    <Button
+                      asChild
+                      variant="outline"
+                      size="sm"
+                      className="w-full justify-between text-xs border-primary/30 text-primary hover:bg-primary/5"
+                    >
+                      <Link href={`/pay/${trackingToken}`} target="_blank">
+                        <span className="flex items-center gap-1.5">
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          Open Customer Payment Page
+                        </span>
+                        <Badge variant="outline" className="text-[10px]">
+                          Pay
+                        </Badge>
+                      </Link>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full text-xs text-primary hover:bg-primary/5"
+                      onClick={() =>
+                        handleCopy(
+                          `${typeof window !== "undefined" ? window.location.origin : ""}/pay/${trackingToken}`,
+                          "paymentUrl",
+                          "Customer payment link"
+                        )
+                      }
+                    >
+                      <Copy className="mr-1.5 h-3.5 w-3.5" />
+                      <span>Copy Customer Payment Link</span>
+                    </Button>
+                  </>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -1324,6 +1385,114 @@ export function AdminOrderDetailView({ orderId }: AdminOrderDetailViewProps) {
                 disabled={issueRefundMutation.isPending}
               >
                 {issueRefundMutation.isPending ? "Processing..." : "Confirm Refund"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Manual Bank Transfer Verification Dialog */}
+      <Dialog open={isManualVerifyOpen} onOpenChange={setIsManualVerifyOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Verify Manual Bank Transfer</DialogTitle>
+            <DialogDescription>
+              Confirm that funds for Order #{order.number} (<Money amountKobo={order.totalKobo} />) have been received in Givvly&apos;s official bank account.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!manualBankRef.trim()) {
+                toast.error("Bank transfer reference is required.");
+                return;
+              }
+              try {
+                await verifyManualMutation.mutateAsync({
+                  orderId: order.id,
+                  payload: {
+                    bankReference: manualBankRef.trim(),
+                    senderName: manualSenderName.trim() || undefined,
+                    note: manualVerifyNote.trim() || undefined,
+                  },
+                });
+                toast.success(`Bank transfer verified! Order #${order.number} is now CONFIRMED.`);
+                setIsManualVerifyOpen(false);
+              } catch (err) {
+                toast.error(
+                  err instanceof Error ? err.message : "Could not verify manual transfer"
+                );
+              }
+            }}
+            className="space-y-4 py-2"
+          >
+            {(order.payment as any)?.metadata?.transferSubmission?.proofUrl && (
+              <div className="space-y-1.5 rounded-xl border border-border/80 bg-muted/20 p-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-foreground">
+                    Customer Receipt Screenshot
+                  </span>
+                  <a
+                    href={(order.payment as any).metadata.transferSubmission.proofUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-primary hover:underline"
+                  >
+                    Open full size
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+                <img
+                  src={(order.payment as any).metadata.transferSubmission.proofUrl}
+                  alt="Customer bank transfer receipt"
+                  className="max-h-48 w-full rounded-lg object-contain bg-background border border-border/60"
+                />
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="manual-bank-ref">Bank Reference / Session ID *</Label>
+              <Input
+                id="manual-bank-ref"
+                required
+                placeholder="e.g. NIP/000013250412..."
+                value={manualBankRef}
+                onChange={(e) => setManualBankRef(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="manual-sender-name">Sender Account Name (Optional)</Label>
+              <Input
+                id="manual-sender-name"
+                placeholder="e.g. Adaobi Okafor"
+                value={manualSenderName}
+                onChange={(e) => setManualSenderName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="manual-verify-note">Verification Note (Optional)</Label>
+              <Textarea
+                id="manual-verify-note"
+                rows={2}
+                placeholder="e.g. Confirmed inflow on Zenith Bank statement"
+                value={manualVerifyNote}
+                onChange={(e) => setManualVerifyNote(e.target.value)}
+              />
+            </div>
+            <DialogFooter className="gap-2 sm:gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsManualVerifyOpen(false)}
+                disabled={verifyManualMutation.isPending}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={verifyManualMutation.isPending}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              >
+                {verifyManualMutation.isPending ? "Confirming..." : "Confirm Payment Received"}
               </Button>
             </DialogFooter>
           </form>

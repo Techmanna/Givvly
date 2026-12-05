@@ -27,6 +27,9 @@ import {
   resolveAdminModerationItem,
   retryAdminPayout,
   updateAdminOrderStatus,
+  createAdminOrder,
+  verifyManualOrderPayment,
+  type CreateAdminOrderPayload,
   updateAdminProduct,
   fetchAdminBespokeQuotes,
   provideAdminBespokeQuote,
@@ -348,6 +351,40 @@ export function useUpdateAdminOrderStatus() {
     }) => updateAdminOrderStatus(orderId, status),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: adminKeys.orders() });
+      if (variables?.orderId) {
+        queryClient.invalidateQueries({
+          queryKey: adminKeys.orderDetail(variables.orderId),
+        });
+      }
+    },
+  });
+}
+
+export function useCreateAdminOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: CreateAdminOrderPayload) => createAdminOrder(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.orders() });
+    },
+  });
+}
+
+export function useVerifyManualOrderPayment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      orderId,
+      payload,
+    }: {
+      orderId: string;
+      payload: { bankReference: string; senderName?: string; note?: string };
+    }) => verifyManualOrderPayment(orderId, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.orders() });
+      queryClient.invalidateQueries({ queryKey: adminKeys.payments() });
       if (variables?.orderId) {
         queryClient.invalidateQueries({
           queryKey: adminKeys.orderDetail(variables.orderId),

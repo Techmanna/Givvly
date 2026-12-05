@@ -401,6 +401,10 @@ export class MediaService {
       throw new NotFoundException(`Media '${mediaId}' not found`);
     }
 
+    if (!user && media.ownerUserId) {
+      throw new ForbiddenException("Authentication required to delete this media asset");
+    }
+
     if (
       user &&
       user.role !== "ADMIN" &&

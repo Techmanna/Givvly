@@ -1646,4 +1646,270 @@ export class OrdersService {
 
     return this.buildOrderInvoiceHtml(order);
   }
+
+  async getPublicPaymentDetails(token: string) {
+    const order = await this.prisma.order.findFirst({
+      where: {
+        OR: [{ trackingToken: token }, { id: token }, { number: token }],
+      },
+      include: {
+        items: true,
+        payment: true,
+      },
+    });
+
+    if (!order) {
+      throw new NotFoundException(`Order not found for token '${token}'`);
+    }
+
+    const bankSetting = await (this.prisma as any).platformSetting?.findUnique({
+      where: { key: "official_bank_account" },
+    });
+    const bankVal = (bankSetting?.value as Record<string, unknown>) || {};
+    const officialBankAccount = {
+      bankName:
+        (typeof bankVal.bankName === "string" && bankVal.bankName.trim()) ||
+        process.env.GIVVLY_BANK_NAME ||
+        "",
+      accountNumber:
+        (typeof bankVal.accountNumber === "string" && bankVal.accountNumber.trim()) ||
+        process.env.GIVVLY_BANK_ACCOUNT_NUMBER ||
+        "",
+      accountName:
+        (typeof bankVal.accountName === "string" && bankVal.accountName.trim()) ||
+        process.env.GIVVLY_BANK_ACCOUNT_NAME ||
+        "",
+    };
+
+    const wishData = (order.customWishData as Record<string, unknown>) || {};
+
+    return {
+      order: {
+        id: order.id,
+        number: order.number,
+        trackingToken: order.trackingToken,
+        status: order.status,
+        buyerEmail: order.buyerEmail,
+        customerName:
+          typeof wishData.customerName === "string" ? wishData.customerName : null,
+        recipientName: order.recipientName,
+        recipientPhone: order.recipientPhone,
+        address: order.address,
+        giftNote: order.giftNote,
+        subtotalKobo: order.subtotalKobo,
+        deliveryFeeKobo: order.deliveryFeeKobo,
+        vatKobo: order.vatKobo,
+        discountKobo: order.discountKobo,
+        totalKobo: order.totalKobo,
+        shippingZoneName: order.shippingZoneName,
+        createdAt: order.createdAt,
+        items: order.items.map((item) => ({
+          id: item.id,
+          title: item.title,
+          qty: item.qty,
+          unitPriceKobo: item.unitPriceKobo,
+        })),
+      },
+      payment: order.payment
+        ? {
+            id: order.payment.id,
+            reference: order.payment.reference,
+            status: order.payment.status,
+            provider: order.payment.provider,
+            channel: order.payment.channel,
+            paidAt: order.payment.paidAt,
+            metadata: order.payment.metadata,
+          }
+        : null,
+      officialBankAccount,
+    };
+  }
+
+  async initializePublicOrderGatewayPayment(token: string, callbackUrl?: string) {
+    const order = await this.prisma.order.findFirst({
+      where: {
+        OR: [{ trackingToken: token }, { id: token }, { number: token }],
+      },
+      include: { payment: true },
+    });
+
+    if (!order) {
+      throw new NotFoundException(`Order not found for token '${token}'`);
+    }
+
+    if (
+      order.status !== OrderStatus.PENDING_PAYMENT &&
+      order.status !== OrderStatus.QUOTED
+    ) {
+      throw new BadRequestException(
+        `Order cannot be paid while in status '${order.status}'.`
+      );
+    }
+
+    if (
+      order.payment?.provider === "BANK_TRANSFER" &&
+      order.payment?.status === PaymentStatus.PENDING
+    ) {
+      throw new BadRequestException(
+        "A manual bank transfer is already pending verification for this order."
+      );
+    }
+
+    const newReference = `ord_${crypto.randomBytes(12).toString("hex")}`;
+    const currency = order.payment?.currency || "NGN";
+    const gateway = this.paymentGatewayRegistry.getGatewayForCurrency(currency);
+    const resolvedCallbackUrl =
+      callbackUrl ??
+      `${this.getAppUrl()}/pay/${encodeURIComponent(order.trackingToken)}?payment_ref=${newReference}`;
+
+    const paymentInit = await gateway.initializePayment({
+      reference: newReference,
+      amountSubunits: order.totalKobo,
+      customerEmail: order.buyerEmail,
+      currency,
+      callbackUrl: resolvedCallbackUrl,
+      metadata: {
+        orderId: order.id,
+        orderNumber: order.number,
+      },
+    });
+
+    await this.prisma.$transaction(async (tx) => {
+      const newPayment = await tx.payment.create({
+        data: {
+          reference: newReference,
+          currency,
+          amountKobo: order.totalKobo,
+          feeKobo: 0,
+          status: PaymentStatus.INITIATED,
+          payerEmail: order.buyerEmail,
+          accessCode: paymentInit.accessCode,
+          authorizationUrl: paymentInit.authorizationUrl,
+          provider: gateway.providerName,
+          metadata: {
+            orderId: order.id,
+            orderNumber: order.number,
+          },
+        },
+      });
+
+      await tx.order.update({
+        where: { id: order.id },
+        data: { paymentId: newPayment.id },
+      });
+    });
+
+    return {
+      orderId: order.id,
+      orderNumber: order.number,
+      totalKobo: order.totalKobo,
+      authorizationUrl: paymentInit.authorizationUrl,
+      accessCode: paymentInit.accessCode,
+      reference: newReference,
+    };
+  }
+
+  async submitManualBankTransfer(
+    token: string,
+    body: {
+      senderName: string;
+      bankReference?: string;
+      proofUrl?: string;
+      note?: string;
+    }
+  ) {
+    const senderName = body.senderName?.trim();
+    const bankReference = body.bankReference?.trim() || "";
+    const proofUrl = body.proofUrl?.trim() || "";
+    if (!senderName || senderName.length < 2) {
+      throw new BadRequestException("Sender name is required.");
+    }
+    if ((!bankReference || bankReference.length < 2) && !proofUrl) {
+      throw new BadRequestException(
+        "Please provide either a transfer reference or upload a receipt screenshot."
+      );
+    }
+
+    const order = await this.prisma.order.findFirst({
+      where: {
+        OR: [{ trackingToken: token }, { id: token }, { number: token }],
+      },
+      include: { payment: true },
+    });
+
+    if (!order) {
+      throw new NotFoundException(`Order not found for token '${token}'`);
+    }
+
+    if (
+      order.status !== OrderStatus.PENDING_PAYMENT &&
+      order.status !== OrderStatus.QUOTED
+    ) {
+      throw new BadRequestException(
+        `Order cannot accept manual transfer while in status '${order.status}'.`
+      );
+    }
+
+    if (
+      order.payment?.provider === "BANK_TRANSFER" &&
+      order.payment?.status === PaymentStatus.PENDING
+    ) {
+      throw new BadRequestException(
+        "Your bank transfer details have already been submitted and are awaiting verification."
+      );
+    }
+
+    const reference = `bt_${crypto.randomBytes(8).toString("hex")}`;
+    const transferSubmission = {
+      senderName,
+      bankReference: bankReference || null,
+      proofUrl: proofUrl || null,
+      note: body.note?.trim() || null,
+      submittedAt: new Date().toISOString(),
+    };
+
+    await this.prisma.$transaction(async (tx) => {
+      const payment = await tx.payment.create({
+        data: {
+          reference,
+          currency: "NGN",
+          amountKobo: order.totalKobo,
+          feeKobo: 0,
+          status: PaymentStatus.PENDING,
+          provider: "BANK_TRANSFER",
+          channel: "bank_transfer",
+          payerEmail: order.buyerEmail,
+          metadata: {
+            orderId: order.id,
+            orderNumber: order.number,
+            transferSubmission,
+          },
+        },
+      });
+
+      await tx.order.update({
+        where: { id: order.id },
+        data: {
+          paymentId: payment.id,
+          history: {
+            create: [
+              {
+                status: order.status,
+                note: `Customer submitted manual bank transfer (Sender: ${senderName}${
+                  bankReference ? `, Ref: ${bankReference}` : ""
+                }${proofUrl ? ", Receipt attached" : ""}). Awaiting admin verification.`,
+              },
+            ],
+          },
+        },
+      });
+    });
+
+    return {
+      status: "PENDING_VERIFICATION",
+      reference,
+      message:
+        "Thank you! Your bank transfer details have been submitted and are awaiting verification by our team.",
+    };
+  }
 }

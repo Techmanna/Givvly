@@ -16,6 +16,11 @@ type PlatformSettingsResponse = {
     autoArchiveEnabled: boolean;
     archiveAfterHours: number;
   };
+  officialBankAccount?: {
+    bankName: string;
+    accountNumber: string;
+    accountName: string;
+  };
   updatedAt: string | null;
 };
 
@@ -29,6 +34,9 @@ export function AdminSettingsView() {
 
   const [autoArchiveEnabled, setAutoArchiveEnabled] = useState(true);
   const [archiveAfterHours, setArchiveAfterHours] = useState("24");
+  const [bankName, setBankName] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [accountName, setAccountName] = useState("");
 
   useEffect(() => {
     if (settingsQuery.data?.eventLifecycle) {
@@ -39,12 +47,22 @@ export function AdminSettingsView() {
         String(settingsQuery.data.eventLifecycle.archiveAfterHours)
       );
     }
+    if (settingsQuery.data?.officialBankAccount) {
+      setBankName(settingsQuery.data.officialBankAccount.bankName || "");
+      setAccountNumber(settingsQuery.data.officialBankAccount.accountNumber || "");
+      setAccountName(settingsQuery.data.officialBankAccount.accountName || "");
+    }
   }, [settingsQuery.data]);
 
   const updateMutation = useMutation({
     mutationFn: (payload: {
       autoArchiveEnabled: boolean;
       archiveAfterHours: number;
+      officialBankAccount: {
+        bankName: string;
+        accountNumber: string;
+        accountName: string;
+      };
     }) =>
       api<PlatformSettingsResponse>("/admin/settings", {
         method: "PATCH",
@@ -72,6 +90,11 @@ export function AdminSettingsView() {
     updateMutation.mutate({
       autoArchiveEnabled,
       archiveAfterHours: Math.round(parsedHours),
+      officialBankAccount: {
+        bankName: bankName.trim(),
+        accountNumber: accountNumber.trim(),
+        accountName: accountName.trim(),
+      },
     });
   };
 
@@ -149,6 +172,50 @@ export function AdminSettingsView() {
                   pages show an archiving countdown once the celebration date has
                   passed.
                 </p>
+              </div>
+
+              <div className="space-y-3 rounded-control border border-border bg-muted/20 p-4">
+                <div>
+                  <p className="text-sm font-medium text-foreground">
+                    Official Bank Account (Manual Bank Transfers)
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Shown on shareable customer payment links when customers choose direct bank transfer.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="official-bank-name" className="text-xs">
+                    Bank Name
+                  </Label>
+                  <Input
+                    id="official-bank-name"
+                    placeholder="e.g. Zenith Bank / Providus Bank"
+                    value={bankName}
+                    onChange={(e) => setBankName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="official-account-number" className="text-xs">
+                    Account Number
+                  </Label>
+                  <Input
+                    id="official-account-number"
+                    placeholder="e.g. 1012345678"
+                    value={accountNumber}
+                    onChange={(e) => setAccountNumber(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="official-account-name" className="text-xs">
+                    Account Name
+                  </Label>
+                  <Input
+                    id="official-account-name"
+                    placeholder="e.g. Givvly Technologies Ltd"
+                    value={accountName}
+                    onChange={(e) => setAccountName(e.target.value)}
+                  />
+                </div>
               </div>
 
               <Button

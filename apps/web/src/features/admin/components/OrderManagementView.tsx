@@ -12,6 +12,7 @@ import {
   Clock,
   Box,
   Eye,
+  Plus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ import {
   useUpdateAdminOrderStatus,
 } from "../hooks/useAdmin";
 import { useAdminPermissions } from "../permissions";
+import { CreateAdminOrderDialog } from "./CreateAdminOrderDialog";
 
 const STATUS_FILTERS: Array<OrderStatus | "ALL"> = [
   "ALL",
@@ -43,6 +45,7 @@ const STATUS_FILTERS: Array<OrderStatus | "ALL"> = [
 export function OrderManagementView() {
   const { can } = useAdminPermissions();
   const canUpdateStatus = can("orders:update_status");
+  const canCreateOrder = can("orders:create");
   const ordersQuery = useAdminOrders();
   const updateStatusMutation = useUpdateAdminOrderStatus();
 
@@ -50,6 +53,7 @@ export function OrderManagementView() {
   const [selectedStatus, setSelectedStatus] = useState<OrderStatus | "ALL">("ALL");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   const PAGE_SIZE = 8;
 
@@ -122,7 +126,17 @@ export function OrderManagementView() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {canCreateOrder && (
+            <Button
+              size="sm"
+              onClick={() => setIsCreateOpen(true)}
+              className="gap-1.5 text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Create Order
+            </Button>
+          )}
           <Badge variant="outline" className="text-xs font-mono">
             {orders.length} Total Orders
           </Badge>
@@ -131,6 +145,10 @@ export function OrderManagementView() {
           </Badge>
         </div>
       </div>
+
+      {canCreateOrder && (
+        <CreateAdminOrderDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} />
+      )}
 
       {/* Filters */}
       <div className="space-y-3 rounded-xl border border-border bg-card p-4">

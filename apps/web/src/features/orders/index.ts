@@ -19,5 +19,6 @@ export {
 } from "./components/SavedAddressSelector";
 export { BespokeQuoteView, type BespokeQuoteViewProps } from "./components/BespokeQuoteView";
 export { CustomGiftRequestForm } from "./components/CustomGiftRequestForm";
+export { PublicOrderPaymentView } from "./components/PublicOrderPaymentView";
 
 

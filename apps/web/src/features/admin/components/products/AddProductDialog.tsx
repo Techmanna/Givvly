@@ -23,7 +23,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { FileDropzone } from "@/components/shared/FileDropzone";
-import { uploadMediaFile } from "@/features/events/api";
+import { deleteMediaFile, uploadMediaFile } from "@/features/events/api";
 import {
   MAIN_COLLECTIONS,
   PRODUCT_DEPARTMENTS,
@@ -95,6 +95,7 @@ export function AddProductDialog({
   });
 
   const [mediaPreviewUrl, setMediaPreviewUrl] = useState<string>("");
+  const [uploadedMediaId, setUploadedMediaId] = useState<string | undefined>(undefined);
   const [mediaKind, setMediaKind] = useState<"IMAGE" | "VIDEO">("IMAGE");
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -132,6 +133,7 @@ export function AddProductDialog({
       sku: "",
     });
     setMediaPreviewUrl("");
+    setUploadedMediaId(undefined);
     setUploadProgress(0);
   };
 
@@ -217,6 +219,7 @@ export function AddProductDialog({
         ...prev,
         imageUrl: uploaded.url,
       }));
+      setUploadedMediaId(uploaded.mediaId);
       setMediaKind(uploaded.kind);
       toast.success(
         uploaded.kind === "VIDEO"
@@ -235,6 +238,10 @@ export function AddProductDialog({
   };
 
   const handleRemoveProductMedia = () => {
+    if (uploadedMediaId) {
+      void deleteMediaFile(uploadedMediaId).catch(() => {});
+    }
+    setUploadedMediaId(undefined);
     setMediaPreviewUrl("");
     setFormData((prev) => ({ ...prev, imageUrl: "" }));
     setUploadProgress(0);

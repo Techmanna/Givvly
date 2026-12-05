@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FileDropzone } from "@/components/shared/FileDropzone";
-import { isVideoMediaUrl, uploadMediaFile } from "@/features/events/api";
+import { deleteMediaFile, isVideoMediaUrl, uploadMediaFile } from "@/features/events/api";
 import {
   MAIN_COLLECTIONS,
   PRODUCT_DEPARTMENTS,
@@ -206,6 +206,8 @@ export function ProductEditForm({
     }
   }, [product]);
 
+  const [sessionMediaIds, setSessionMediaIds] = useState<Record<string, string>>({});
+
   const handleSelectEditProductMediaFiles = async (files: File[]) => {
     if (!files.length) return;
     setIsEditUploadingMedia(true);
@@ -220,6 +222,12 @@ export function ProductEditForm({
           setEditUploadProgress(overall);
         });
         uploadedUrls.push(uploaded.url);
+        if (uploaded.mediaId) {
+          setSessionMediaIds((prev) => ({
+            ...prev,
+            [uploaded.url]: uploaded.mediaId!,
+          }));
+        }
       }
 
       setEditFormData((prev) => {
@@ -253,6 +261,16 @@ export function ProductEditForm({
   };
 
   const handleRemoveEditMediaAt = (index: number) => {
+    const removedUrl = editFormData.images[index];
+    if (removedUrl && sessionMediaIds[removedUrl]) {
+      const mediaId = sessionMediaIds[removedUrl];
+      void deleteMediaFile(mediaId).catch(() => {});
+      setSessionMediaIds((prev) => {
+        const next = { ...prev };
+        delete next[removedUrl];
+        return next;
+      });
+    }
     setEditFormData((prev) => {
       const nextImages = prev.images.filter((_, i) => i !== index);
       return {
