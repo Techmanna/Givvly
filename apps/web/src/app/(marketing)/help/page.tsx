@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { HelpFaqAccordion, type FaqItem } from "./HelpFaqAccordion";
 
@@ -130,6 +131,23 @@ export default function HelpCenterPage() {
       />
 
       <HelpFaqAccordion faqs={FAQS} />
+
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-primary/25 bg-primary/5 p-5">
+        <div className="space-y-1">
+          <h2 className="font-heading text-base font-semibold text-foreground">
+            Need a customized jotter, mug, or bespoke gift?
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Tell our gifting concierge what you want printed or sourced and we&apos;ll send you a quote.
+          </p>
+        </div>
+        <Link
+          href="/gifts/custom"
+          className="inline-flex items-center rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-95 shrink-0"
+        >
+          Request a Custom Gift
+        </Link>
+      </div>
     </div>
   );
 }

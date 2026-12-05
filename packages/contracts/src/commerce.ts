@@ -201,6 +201,8 @@ export type CatalogProduct = {
   boxRole?: BoxRole;
   boxMaxItems?: number | null;
   boxSizeTier?: BoxSizeTier | null;
+  allowPersonalization?: boolean;
+  personalizationLabel?: string | null;
 };
 
 export type DiscountRuleType = "PERCENTAGE" | "FIXED_AMOUNT";
@@ -419,6 +421,7 @@ export type CreateDirectOrderItem = {
   name: string;
   qty: number;
   unitPriceKobo: number;
+  personalizationText?: string;
 };
 
 export type CreateDirectOrderRequest = {
@@ -434,6 +437,7 @@ export type CreateDirectOrderRequest = {
     state: string;
   };
   giftNote?: string;
+  personalizationText?: string;
   isSurprise?: boolean;
   preferredDeliveryDate?: string;
   deliveryTimingNote?: string;

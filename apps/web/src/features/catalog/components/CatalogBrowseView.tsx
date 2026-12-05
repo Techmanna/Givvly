@@ -223,13 +223,21 @@ export function CatalogBrowseView() {
           </p>
         </div>
 
-        <Link
-          href="/curate-box"
-          className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-95 shrink-0"
-        >
-          Curate Your Box
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <Link
+            href="/gifts/custom"
+            className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-background px-4 py-2.5 text-xs font-semibold text-primary shadow-sm transition-colors hover:bg-primary/5"
+          >
+            Request Custom Gift
+          </Link>
+          <Link
+            href="/curate-box"
+            className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-95"
+          >
+            Curate Your Box
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
 
       {productsQuery.isLoading ? (

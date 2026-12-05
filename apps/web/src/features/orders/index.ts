@@ -18,5 +18,6 @@ export {
   type SaveAddressToggleProps,
 } from "./components/SavedAddressSelector";
 export { BespokeQuoteView, type BespokeQuoteViewProps } from "./components/BespokeQuoteView";
+export { CustomGiftRequestForm } from "./components/CustomGiftRequestForm";
 
 

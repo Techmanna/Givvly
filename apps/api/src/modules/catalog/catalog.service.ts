@@ -169,6 +169,8 @@ export class CatalogService {
       maxPriceKobo,
       isDigital: Boolean(product.isDigital),
       digitalKind: product.digitalKind ?? undefined,
+      allowPersonalization: Boolean((product as any).allowPersonalization),
+      personalizationLabel: (product as any).personalizationLabel ?? null,
       boxRole: ((product as any).boxRole as "GIFT_BOX" | "ITEM" | "EXCLUDED") || (product.isDigital ? "EXCLUDED" : "ITEM"),
       boxMaxItems: (product as any).boxMaxItems ?? null,
       boxSizeTier: ((product as any).boxSizeTier as "SMALL" | "MEDIUM" | "LARGE") ?? null,

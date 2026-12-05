@@ -387,6 +387,9 @@ export function BagCheckoutForm() {
             name: i.name,
             qty: i.qty,
             unitPriceKobo: i.priceKobo,
+            ...(i.personalizationText
+              ? { personalizationText: i.personalizationText }
+              : {}),
           },
         ];
       });

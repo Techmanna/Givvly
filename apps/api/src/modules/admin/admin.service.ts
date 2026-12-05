@@ -191,6 +191,8 @@ export class AdminService {
         boxRole: ((p as any).boxRole as "GIFT_BOX" | "ITEM" | "EXCLUDED") || (p.isDigital ? "EXCLUDED" : "ITEM"),
         boxMaxItems: (p as any).boxMaxItems ?? null,
         boxSizeTier: ((p as any).boxSizeTier as "SMALL" | "MEDIUM" | "LARGE") ?? null,
+        allowPersonalization: Boolean((p as any).allowPersonalization),
+        personalizationLabel: (p as any).personalizationLabel ?? null,
         createdAt: p.createdAt.toISOString(),
       };
     });
@@ -238,6 +240,8 @@ export class AdminService {
         boxRole: dto.boxRole || (dto.isDigital ? "EXCLUDED" : "ITEM"),
         boxMaxItems: dto.boxMaxItems ?? null,
         boxSizeTier: dto.boxSizeTier ?? null,
+        allowPersonalization: Boolean((dto as any).allowPersonalization),
+        personalizationLabel: (dto as any).personalizationLabel?.trim() || null,
         vendorId: dto.vendorId || null,
         active: true,
       },
@@ -312,6 +316,12 @@ export class AdminService {
         ...(dto.boxRole !== undefined && { boxRole: dto.boxRole }),
         ...(dto.boxMaxItems !== undefined && { boxMaxItems: dto.boxMaxItems }),
         ...(dto.boxSizeTier !== undefined && { boxSizeTier: dto.boxSizeTier }),
+        ...(dto.allowPersonalization !== undefined && {
+          allowPersonalization: dto.allowPersonalization,
+        }),
+        ...(dto.personalizationLabel !== undefined && {
+          personalizationLabel: dto.personalizationLabel?.trim() || null,
+        }),
         ...(dto.vendorId !== undefined && { vendorId: dto.vendorId || null }),
         ...(dto.active !== undefined && { active: dto.active }),
       },

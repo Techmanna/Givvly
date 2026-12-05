@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -83,6 +83,10 @@ export type CheckoutFormProps = {
 
 export function CheckoutForm({ productSlug }: CheckoutFormProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const [personalizationText, setPersonalizationText] = React.useState(
+    () => searchParams.get("personalization") ?? ""
+  );
   const { data: product, isLoading } = useCatalogProduct(productSlug);
   const cartStore = useCartStore();
   const { user } = useAuthStore();
@@ -552,6 +556,7 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
           state: values.state || "Lagos",
         },
         giftNote: values.giftNote || undefined,
+        personalizationText: personalizationText.trim() || undefined,
         isSurprise: Boolean(values.isSurprise),
         preferredDeliveryDate: !isVtuProduct
           ? values.preferredDeliveryDate?.trim() || undefined
@@ -1294,6 +1299,23 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {effectiveProduct?.allowPersonalization && (
+              <div className="space-y-1.5 rounded-xl border border-primary/25 bg-primary/5 p-3.5">
+                <Label htmlFor="personalizationText">
+                  {effectiveProduct.personalizationLabel ||
+                    "Custom text / name to print or engrave"}{" "}
+                  (optional)
+                </Label>
+                <Input
+                  id="personalizationText"
+                  maxLength={200}
+                  placeholder="e.g. Happy Birthday Adaobi"
+                  value={personalizationText}
+                  onChange={(e) => setPersonalizationText(e.target.value)}
+                  className="bg-background"
+                />
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="giftNote">
                 {isVtuProduct

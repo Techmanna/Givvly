@@ -174,6 +174,12 @@ export class CatalogProductResponseDto {
 
   @ApiPropertyOptional({ enum: ["SMALL", "MEDIUM", "LARGE"], nullable: true })
   boxSizeTier?: "SMALL" | "MEDIUM" | "LARGE" | null;
+
+  @ApiPropertyOptional({ example: false })
+  allowPersonalization?: boolean;
+
+  @ApiPropertyOptional({ example: "Name or text to print on jotter", nullable: true })
+  personalizationLabel?: string | null;
 }
 
 export class CatalogCollectionResponseDto {

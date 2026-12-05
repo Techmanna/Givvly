@@ -46,6 +46,8 @@ export const createProductSchema = z
     boxRole: z.enum(["GIFT_BOX", "ITEM", "EXCLUDED"]).optional(),
     boxMaxItems: z.coerce.number().int().min(1).max(50).nullable().optional(),
     boxSizeTier: z.enum(["SMALL", "MEDIUM", "LARGE"]).nullable().optional(),
+    allowPersonalization: z.boolean().optional(),
+    personalizationLabel: z.string().trim().max(120).nullable().optional(),
     isDigital: z.boolean().default(false),
     digitalKind: z.string().optional(),
     slug: z.string().trim().min(2).max(120).optional(),
@@ -165,6 +167,16 @@ export class CreateProductDto {
   @IsString()
   boxSizeTier?: "SMALL" | "MEDIUM" | "LARGE" | null;
 
+  @ApiPropertyOptional({ example: false })
+  @IsOptional()
+  @IsBoolean()
+  allowPersonalization?: boolean;
+
+  @ApiPropertyOptional({ example: "Name or text to print on jotter", nullable: true })
+  @IsOptional()
+  @IsString()
+  personalizationLabel?: string | null;
+
   @ApiPropertyOptional({ example: false, default: false })
   @IsOptional()
   @IsBoolean()
@@ -200,6 +212,8 @@ export const updateProductSchema = z
     boxRole: z.enum(["GIFT_BOX", "ITEM", "EXCLUDED"]).optional(),
     boxMaxItems: z.coerce.number().int().min(1).max(50).nullable().optional(),
     boxSizeTier: z.enum(["SMALL", "MEDIUM", "LARGE"]).nullable().optional(),
+    allowPersonalization: z.boolean().optional(),
+    personalizationLabel: z.string().trim().max(120).nullable().optional(),
     isDigital: z.boolean().optional(),
     digitalKind: z.string().optional(),
     slug: z.string().trim().min(2).max(120).optional(),
@@ -330,6 +344,16 @@ export class UpdateProductDto {
   @IsOptional()
   @IsString()
   boxSizeTier?: "SMALL" | "MEDIUM" | "LARGE" | null;
+
+  @ApiPropertyOptional({ example: false })
+  @IsOptional()
+  @IsBoolean()
+  allowPersonalization?: boolean;
+
+  @ApiPropertyOptional({ example: "Name or text to print on jotter", nullable: true })
+  @IsOptional()
+  @IsString()
+  personalizationLabel?: string | null;
 
   @ApiPropertyOptional({ example: false })
   @IsOptional()

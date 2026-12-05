@@ -25,6 +25,7 @@ export const orderItemInputSchema = z
     name: z.string().optional(),
     qty: z.number().int().min(1).default(1),
     unitPriceKobo: z.number().int().optional(),
+    personalizationText: z.string().trim().max(200).optional(),
   })
   .refine((data) => Boolean(data.productId || data.productSlug), {
     message: "Either productId or productSlug must be provided",
@@ -55,6 +56,7 @@ export const createOrderSchema = z
     recipientPhones: z.array(z.string().trim().min(7).max(20)).max(50).optional(),
     address: deliveryAddressSchema.optional(),
     giftNote: z.string().trim().max(300).optional(),
+    personalizationText: z.string().trim().max(200).optional(),
     isSurprise: z.boolean().optional(),
     preferredDeliveryDate: z.string().trim().max(30).optional().or(z.literal("")),
     deliveryTimingNote: z.string().trim().max(200).optional().or(z.literal("")),
@@ -114,6 +116,11 @@ export class OrderItemInputDto {
   @IsOptional()
   @IsInt()
   unitPriceKobo?: number;
+
+  @ApiPropertyOptional({ example: "Happy Birthday Chinedu" })
+  @IsOptional()
+  @IsString()
+  personalizationText?: string;
 }
 
 export class RecipientDto {
@@ -209,6 +216,14 @@ export class CreateOrderDto {
   @IsOptional()
   @IsString()
   giftNote?: string;
+
+  @ApiPropertyOptional({
+    example: "Happy Birthday Chinedu",
+    description: "Custom text / name to print or engrave on the product",
+  })
+  @IsOptional()
+  @IsString()
+  personalizationText?: string;
 
   @ApiPropertyOptional({
     example: true,

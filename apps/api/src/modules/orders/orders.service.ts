@@ -66,11 +66,20 @@ export class OrdersService {
       : [];
 
     // Resolve items
-    const rawItems: Array<{ productId: string; qty: number }> = [];
+    const rawItems: Array<{
+      productId: string;
+      qty: number;
+      personalizationText?: string;
+    }> = [];
     if (dto.items && dto.items.length > 0) {
       for (const item of dto.items) {
+        const cleanPersonalization = item.personalizationText?.trim() || undefined;
         if (item.productId) {
-          rawItems.push({ productId: item.productId, qty: item.qty || 1 });
+          rawItems.push({
+            productId: item.productId,
+            qty: item.qty || 1,
+            personalizationText: cleanPersonalization,
+          });
         } else if (item.productSlug) {
           const prod = await this.prisma.product.findUnique({
             where: { slug: item.productSlug },
@@ -78,11 +87,19 @@ export class OrdersService {
           if (!prod) {
             throw new NotFoundException(`Product '${item.productSlug}' not found`);
           }
-          rawItems.push({ productId: prod.id, qty: item.qty || 1 });
+          rawItems.push({
+            productId: prod.id,
+            qty: item.qty || 1,
+            personalizationText: cleanPersonalization,
+          });
         }
       }
     } else if (dto.productId) {
-      rawItems.push({ productId: dto.productId, qty: dto.qty || 1 });
+      rawItems.push({
+        productId: dto.productId,
+        qty: dto.qty || 1,
+        personalizationText: dto.personalizationText?.trim() || undefined,
+      });
     } else if (dto.productSlug || dto.vtuType) {
       const isVtuSlug =
         Boolean(dto.vtuType) ||
@@ -121,7 +138,11 @@ export class OrdersService {
       if (!prod) {
         throw new NotFoundException(`Product '${slugToFind}' not found`);
       }
-      rawItems.push({ productId: prod.id, qty: dto.qty || 1 });
+      rawItems.push({
+        productId: prod.id,
+        qty: dto.qty || 1,
+        personalizationText: dto.personalizationText?.trim() || undefined,
+      });
     } else {
       throw new BadRequestException("At least one product item is required");
     }
@@ -191,9 +212,14 @@ export class OrdersService {
         isVtuItem && resolvedUnitVtuKobo ? resolvedUnitVtuKobo : p.priceKobo;
       const effectiveQty = isVtuItem && phonesCount > 1 ? phonesCount : item.qty;
       subtotalKobo += baseUnitPriceKobo * effectiveQty;
+      const baseTitle =
+        isVtuItem && resolvedVtuPlanTitle ? resolvedVtuPlanTitle : p.title;
+      const finalTitle = item.personalizationText
+        ? `${baseTitle} [Custom: ${item.personalizationText}]`
+        : baseTitle;
       return {
         productId: p.id,
-        title: isVtuItem && resolvedVtuPlanTitle ? resolvedVtuPlanTitle : p.title,
+        title: finalTitle,
         unitPriceKobo: baseUnitPriceKobo,
         qty: effectiveQty,
       };

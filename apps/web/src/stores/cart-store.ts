@@ -41,6 +41,7 @@ export type BagItem = {
   isDigital?: boolean;
   variantId?: string;
   variantName?: string;
+  personalizationText?: string;
   curatedBox?: CuratedBoxBundle;
 };
 
@@ -208,6 +209,7 @@ export type CartStoreState = {
       isDigital?: boolean;
       variantId?: string;
       variantName?: string;
+      personalizationText?: string;
     },
     qty?: number
   ) => void;
@@ -262,9 +264,14 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
 
     let nextItems: BagItem[];
     if (existingIndex > -1) {
+      const trimmedCustom = product.personalizationText?.trim();
       nextItems = currentItems.map((item, idx) =>
         idx === existingIndex
-          ? { ...item, qty: item.qty + Math.max(1, qty) }
+          ? {
+              ...item,
+              qty: item.qty + Math.max(1, qty),
+              ...(trimmedCustom ? { personalizationText: trimmedCustom } : {}),
+            }
           : item
       );
     } else {
@@ -284,6 +291,9 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
         isDigital: product.isDigital,
         variantId: product.variantId,
         variantName: product.variantName,
+        ...(product.personalizationText?.trim()
+          ? { personalizationText: product.personalizationText.trim() }
+          : {}),
       };
       nextItems = [...currentItems, newItem];
     }

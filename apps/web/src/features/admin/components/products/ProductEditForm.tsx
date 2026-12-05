@@ -87,6 +87,8 @@ export function ProductEditForm({
     boxRole: "ITEM" as "ITEM" | "GIFT_BOX",
     boxMaxItems: "",
     boxSizeTier: "" as "" | "SMALL" | "MEDIUM" | "LARGE",
+    allowPersonalization: false,
+    personalizationLabel: "",
   });
 
   const [editComboItemInput, setEditComboItemInput] = useState({ name: "", qty: 1 });
@@ -185,6 +187,8 @@ export function ProductEditForm({
         boxMaxItems:
           typeof product.boxMaxItems === "number" ? String(product.boxMaxItems) : "",
         boxSizeTier: product.boxSizeTier ?? "",
+        allowPersonalization: Boolean(product.allowPersonalization),
+        personalizationLabel: product.personalizationLabel ?? "",
       });
 
       setEditMediaPreviewUrl(product.imageUrl || "");
@@ -530,6 +534,10 @@ export function ProductEditForm({
             ? Number(editFormData.boxMaxItems)
             : null,
           boxSizeTier: editFormData.boxSizeTier || null,
+          allowPersonalization: editFormData.allowPersonalization,
+          personalizationLabel: editFormData.allowPersonalization
+            ? editFormData.personalizationLabel.trim() || null
+            : null,
         },
       });
 
@@ -1425,6 +1433,47 @@ export function ProductEditForm({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Section 3b: Custom Personalization */}
+      <div className="rounded-xl border border-border/80 bg-card p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="space-y-0.5">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Allow Custom Text / Engraving
+            </h4>
+            <p className="text-[11px] text-muted-foreground">
+              Let buyers enter custom text (e.g. name on a jotter, mug, or plaque) before adding to bag.
+            </p>
+          </div>
+          <Switch
+            checked={editFormData.allowPersonalization}
+            onCheckedChange={(checked) =>
+              setEditFormData((prev) => ({
+                ...prev,
+                allowPersonalization: checked,
+              }))
+            }
+          />
+        </div>
+        {editFormData.allowPersonalization && (
+          <div className="space-y-1.5 pt-1">
+            <label className="text-xs font-medium text-foreground">
+              Personalization Prompt (Optional)
+            </label>
+            <Input
+              placeholder="e.g. Name or text to print on jotter"
+              value={editFormData.personalizationLabel}
+              onChange={(e) =>
+                setEditFormData((prev) => ({
+                  ...prev,
+                  personalizationLabel: e.target.value,
+                }))
+              }
+              className="h-9 text-xs"
+            />
+          </div>
+        )}
       </div>
 
       {/* Section 4: Curated Combo Box Builder */}

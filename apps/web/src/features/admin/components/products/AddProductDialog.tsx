@@ -72,6 +72,8 @@ export function AddProductDialog({
     boxRole: "ITEM" as "GIFT_BOX" | "ITEM" | "EXCLUDED",
     boxMaxItems: "6",
     boxSizeTier: "" as "" | "SMALL" | "MEDIUM" | "LARGE",
+    allowPersonalization: false,
+    personalizationLabel: "",
     variants: [] as Array<{
       id: string;
       name: string;
@@ -117,6 +119,8 @@ export function AddProductDialog({
       boxRole: "ITEM",
       boxMaxItems: "6",
       boxSizeTier: "",
+      allowPersonalization: false,
+      personalizationLabel: "",
       variants: [],
     });
     setVariantInput({
@@ -342,6 +346,10 @@ export function AddProductDialog({
             ? Math.max(3, Number(formData.boxMaxItems) || 6)
             : null,
         boxSizeTier: formData.boxSizeTier || null,
+        allowPersonalization: formData.allowPersonalization,
+        personalizationLabel: formData.allowPersonalization
+          ? formData.personalizationLabel.trim() || null
+          : null,
       };
 
       await createProductMutation.mutateAsync(input);
@@ -808,6 +816,42 @@ export function AddProductDialog({
                   )}
                 </div>
               )}
+
+              <div className="rounded-xl border border-border/80 bg-muted/30 p-3 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <span className="text-xs font-semibold text-foreground">
+                      Allow Custom Text / Engraving
+                    </span>
+                    <p className="text-[11px] text-muted-foreground">
+                      Customers can enter custom text (e.g. name on jotter, mug, or plaque).
+                    </p>
+                  </div>
+                  <Switch
+                    checked={formData.allowPersonalization}
+                    onCheckedChange={(val) =>
+                      setFormData((prev) => ({ ...prev, allowPersonalization: val }))
+                    }
+                  />
+                </div>
+                {formData.allowPersonalization && (
+                  <div className="space-y-1 pt-1">
+                    <label className="text-xs font-semibold text-foreground">
+                      Personalization Prompt (Optional)
+                    </label>
+                    <Input
+                      placeholder="e.g. Name or text to print on jotter"
+                      value={formData.personalizationLabel}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          personalizationLabel: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                )}
+              </div>
 
               <div className="flex items-center justify-between rounded-xl border border-border/80 bg-muted/30 p-3">
                 <span className="text-xs font-semibold text-foreground">

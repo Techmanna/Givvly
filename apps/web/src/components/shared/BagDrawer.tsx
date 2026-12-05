@@ -76,6 +76,11 @@ function BagDrawerItemRow({
             </p>
           )}
         </div>
+        {item.personalizationText && (
+          <p className="mt-1 text-[11px] text-primary font-medium line-clamp-2">
+            Custom: &ldquo;{item.personalizationText}&rdquo;
+          </p>
+        )}
         {item.curatedBox && item.curatedBox.items.length > 0 && (
           <ul className="mt-1 space-y-0.5 border-l-2 border-primary/20 pl-2 text-[11px] text-muted-foreground">
             {item.curatedBox.items.slice(0, 4).map((inner, idx) => (

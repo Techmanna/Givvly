@@ -15,6 +15,7 @@ import {
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Money } from "@/components/shared/Money";
 import { useCartStore } from "@/stores/cart-store";
 import { createSingleProductWhatsAppLink } from "@/lib/whatsapp";
@@ -30,6 +31,7 @@ export type ProductDetailViewProps = {
 
 export function ProductDetailView({ product }: ProductDetailViewProps) {
   const [quantity, setQuantity] = React.useState(1);
+  const [personalizationText, setPersonalizationText] = React.useState("");
   const items = useCartStore((s) => s.items);
   const addItem = useCartStore((s) => s.addItem);
   const openBag = useCartStore((s) => s.openBag);
@@ -88,6 +90,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         isDigital: product.isDigital,
         variantId: selectedVariant?.id,
         variantName: selectedVariant?.name,
+        personalizationText: personalizationText.trim() || undefined,
       },
       quantity
     );
@@ -301,6 +304,33 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
             </div>
           )}
 
+          {/* Personalization Input */}
+          {product.allowPersonalization && (
+            <div className="rounded-2xl border border-primary/25 bg-primary/5 p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="product-personalization"
+                  className="text-xs font-semibold text-foreground"
+                >
+                  {product.personalizationLabel ||
+                    "Custom text / name to print or engrave"}
+                </label>
+                <span className="text-[11px] text-muted-foreground">Optional</span>
+              </div>
+              <Input
+                id="product-personalization"
+                maxLength={200}
+                placeholder="e.g. Happy Birthday Adaobi"
+                value={personalizationText}
+                onChange={(e) => setPersonalizationText(e.target.value)}
+                className="bg-background"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                We&apos;ll include this exact customization instruction with your order.
+              </p>
+            </div>
+          )}
+
           {/* Quantity and Actions */}
           <div className="space-y-3 pt-2">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -357,7 +387,15 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               className="w-full rounded-full gap-2 text-xs text-muted-foreground hover:text-foreground border-border/80"
               disabled={!product.inStock}
             >
-              <Link href={`/checkout/${product.slug}`}>
+              <Link
+                href={
+                  personalizationText.trim()
+                    ? `/checkout/${product.slug}?personalization=${encodeURIComponent(
+                        personalizationText.trim()
+                      )}`
+                    : `/checkout/${product.slug}`
+                }
+              >
                 <Gift className="h-3.5 w-3.5" />
                 <span>Or send this single gift directly</span>
               </Link>

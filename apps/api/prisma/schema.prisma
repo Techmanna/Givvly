@@ -555,9 +555,11 @@ model Product {
   ratingCount   Int            @default(0)
   comboItems    Json?
   variants      Json?
-  boxRole       String         @default("ITEM")
-  boxMaxItems   Int?
-  boxSizeTier   String?
+  boxRole              String         @default("ITEM")
+  boxMaxItems          Int?
+  boxSizeTier          String?
+  allowPersonalization Boolean        @default(false)
+  personalizationLabel String?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   vendor        Vendor?        @relation(fields: [vendorId], references: [id])

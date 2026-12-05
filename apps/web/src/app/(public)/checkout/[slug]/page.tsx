@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -60,7 +61,13 @@ export default async function DirectCheckoutPage({
         }
       />
 
-      <CheckoutForm productSlug={slug} />
+      <Suspense
+        fallback={
+          <div className="h-96 animate-pulse rounded-[24px] border border-border bg-muted/50" />
+        }
+      >
+        <CheckoutForm productSlug={slug} />
+      </Suspense>
     </main>
   );
 }

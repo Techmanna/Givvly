@@ -301,6 +301,8 @@ export type AdminProduct = {
   boxRole?: "GIFT_BOX" | "ITEM" | "EXCLUDED";
   boxMaxItems?: number | null;
   boxSizeTier?: "SMALL" | "MEDIUM" | "LARGE" | null;
+  allowPersonalization?: boolean;
+  personalizationLabel?: string | null;
 };
 
 export type UpdateProductInput = {
@@ -330,6 +332,8 @@ export type UpdateProductInput = {
   boxRole?: "GIFT_BOX" | "ITEM" | "EXCLUDED";
   boxMaxItems?: number | null;
   boxSizeTier?: "SMALL" | "MEDIUM" | "LARGE" | null;
+  allowPersonalization?: boolean;
+  personalizationLabel?: string | null;
 };
 
 export type CreateProductInput = {
@@ -355,6 +359,8 @@ export type CreateProductInput = {
   boxRole?: "GIFT_BOX" | "ITEM" | "EXCLUDED";
   boxMaxItems?: number | null;
   boxSizeTier?: "SMALL" | "MEDIUM" | "LARGE" | null;
+  allowPersonalization?: boolean;
+  personalizationLabel?: string | null;
 };
 
 export type AdminOrderItem = {
