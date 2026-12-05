@@ -223,6 +223,19 @@ export class EventsController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiCookieAuth("givvly_at")
+  @Delete("events/:id")
+  @ApiOperation({ summary: "Permanently delete an event (only if it has no gifts, orders, or payouts)" })
+  @ApiOkResponse({ description: "Event permanently deleted." })
+  async deleteEvent(
+    @CurrentUser("id") userId: string,
+    @Param("id") eventId: string
+  ) {
+    return this.eventsService.deleteEvent(userId, eventId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiCookieAuth("givvly_at")
   @Put("events/:id/invite")
   @ApiOperation({ summary: "Update event digital invite template design and schedule" })
   @ApiOkResponse({

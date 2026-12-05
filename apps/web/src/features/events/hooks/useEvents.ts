@@ -20,6 +20,7 @@ import {
   updateEventInvite,
   updateEventSettings,
   updateEventSummary,
+  deleteEvent,
 } from "../api";
 import { eventKeys } from "../keys";
 import type {
@@ -202,6 +203,18 @@ export function useUpdateEventSettingsMutation(eventId: string) {
       queryClient.setQueryData(eventKeys.detail(eventId), updated);
       queryClient.invalidateQueries({ queryKey: eventKeys.mine() });
       queryClient.invalidateQueries({ queryKey: eventKeys.public(updated.slug) });
+    },
+  });
+}
+
+export function useDeleteEventMutation(eventId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => deleteEvent(eventId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: eventKeys.mine() });
+      queryClient.removeQueries({ queryKey: eventKeys.detail(eventId) });
     },
   });
 }

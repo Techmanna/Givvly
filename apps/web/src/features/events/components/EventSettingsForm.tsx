@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, Lock, Save } from "lucide-react";
+import { Archive, Lock, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +24,7 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { generateAccessCodeSuggestion } from "@/stores/event-wizard-store";
 import { uploadMediaFile } from "../api";
 import {
+  useDeleteEventMutation,
   useEventDetail,
   useUpdateEventSettingsMutation,
 } from "../hooks/useEvents";
@@ -34,12 +36,14 @@ export type EventSettingsFormProps = {
 };
 
 export function EventSettingsForm({ initialEvent }: EventSettingsFormProps) {
+  const router = useRouter();
   const { data: event = initialEvent } = useEventDetail(
     initialEvent.id,
     initialEvent
   );
   const updateMutation = useUpdateEventSettingsMutation(event.id);
-  const [confirmAction, setConfirmAction] = useState<EventStatus | null>(null);
+  const deleteMutation = useDeleteEventMutation(event.id);
+  const [confirmAction, setConfirmAction] = useState<EventStatus | "DELETE" | null>(null);
   const [coverUrl, setCoverUrl] = useState<string | undefined>(event.coverUrl);
   const [coverKey, setCoverKey] = useState<string | undefined>(undefined);
   const [coverKind, setCoverKind] = useState<"IMAGE" | "VIDEO">("IMAGE");
@@ -119,6 +123,21 @@ export function EventSettingsForm({ initialEvent }: EventSettingsFormProps) {
       setConfirmAction(null);
     } catch {
       toast.error("Could not update event status.");
+    }
+  };
+
+  const handleDeleteEvent = async () => {
+    try {
+      await deleteMutation.mutateAsync();
+      toast.success("Event deleted.");
+      setConfirmAction(null);
+      router.push("/dashboard");
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Could not delete event. Try closing or archiving it instead."
+      );
     }
   };
 
@@ -299,13 +318,21 @@ export function EventSettingsForm({ initialEvent }: EventSettingsFormProps) {
           {event.status !== "ARCHIVED" ? (
             <Button
               type="button"
-              variant="destructive"
+              variant="outline"
               onClick={() => setConfirmAction("ARCHIVED")}
             >
               <Archive className="h-4 w-4" aria-hidden="true" />
               <span>Archive event</span>
             </Button>
           ) : null}
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={() => setConfirmAction("DELETE")}
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            <span>Delete event</span>
+          </Button>
         </CardContent>
       </Card>
 
@@ -315,22 +342,40 @@ export function EventSettingsForm({ initialEvent }: EventSettingsFormProps) {
           if (!open) setConfirmAction(null);
         }}
         title={
-          confirmAction === "CLOSED"
-            ? "Pause new gifts and close this event?"
-            : "Move this event to your archive?"
+          confirmAction === "DELETE"
+            ? "Permanently delete this event?"
+            : confirmAction === "CLOSED"
+              ? "Pause new gifts and close this event?"
+              : "Move this event to your archive?"
         }
         description={
-          confirmAction === "CLOSED"
-            ? "Guests will still see your celebration story and Wall of Love, while new gifts and RSVPs are paused. Your settled payouts and keepsake summary stay safe, and you can reopen anytime."
-            : "This hides the event from your active dashboard list while preserving 100% of your payouts, guest list, and keepsake memories. You can restore it anytime."
+          confirmAction === "DELETE"
+            ? "This permanently deletes the event and its RSVPs/drafts. Events that already have gifts, orders, or payouts cannot be deleted — close or archive them instead."
+            : confirmAction === "CLOSED"
+              ? "Guests will still see your celebration story and Wall of Love, while new gifts and RSVPs are paused. Your settled payouts and keepsake summary stay safe, and you can reopen anytime."
+              : "This hides the event from your active dashboard list while preserving 100% of your payouts, guest list, and keepsake memories. You can restore it anytime."
         }
         confirmLabel={
-          confirmAction === "CLOSED" ? "Close event" : "Archive event"
+          confirmAction === "DELETE"
+            ? "Delete event"
+            : confirmAction === "CLOSED"
+              ? "Close event"
+              : "Archive event"
         }
-        variant={confirmAction === "ARCHIVED" ? "destructive" : "default"}
-        isPending={updateMutation.isPending}
+        variant={
+          confirmAction === "ARCHIVED" || confirmAction === "DELETE"
+            ? "destructive"
+            : "default"
+        }
+        isPending={
+          confirmAction === "DELETE"
+            ? deleteMutation.isPending
+            : updateMutation.isPending
+        }
         onConfirm={() => {
-          if (confirmAction) {
+          if (confirmAction === "DELETE") {
+            void handleDeleteEvent();
+          } else if (confirmAction) {
             void handleStatusChange(confirmAction);
           }
         }}

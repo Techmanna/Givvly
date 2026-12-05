@@ -427,3 +427,10 @@ export async function deleteMediaFile(mediaId: string): Promise<void> {
     method: "DELETE",
   });
 }
+
+export async function deleteEvent(eventId: string): Promise<{ deleted: boolean; id: string }> {
+  return api<{ deleted: boolean; id: string }>(
+    `/events/${encodeURIComponent(eventId)}`,
+    { method: "DELETE" }
+  );
+}

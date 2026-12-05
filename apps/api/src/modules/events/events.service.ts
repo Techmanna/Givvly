@@ -517,6 +517,38 @@ export class EventsService {
     return this.getEventDetail(userId, event.id);
   }
 
+  async deleteEvent(userId: string, eventId: string) {
+    const existing = await this.prisma.event.findFirst({
+      where: { OR: [{ id: eventId }, { slug: eventId }], ownerId: userId },
+    });
+
+    if (!existing) {
+      throw new NotFoundException("Event not found");
+    }
+
+    const [giftsCount, ordersCount, payoutsCount] = await Promise.all([
+      this.prisma.gift.count({ where: { eventId: existing.id } }),
+      this.prisma.order.count({ where: { eventId: existing.id } }),
+      this.prisma.payout.count({ where: { eventId: existing.id } }),
+    ]);
+
+    if (giftsCount > 0 || ordersCount > 0 || payoutsCount > 0) {
+      throw new BadRequestException(
+        "Events with gifts, orders, or payouts cannot be permanently deleted. Please close or archive the event instead."
+      );
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.pool.deleteMany({ where: { eventId: existing.id } });
+      await tx.registryItem.deleteMany({ where: { eventId: existing.id } });
+      await tx.wallPost.deleteMany({ where: { eventId: existing.id } });
+      await tx.rsvp.deleteMany({ where: { eventId: existing.id } });
+      await tx.event.delete({ where: { id: existing.id } });
+    });
+
+    return { deleted: true, id: existing.id };
+  }
+
   async getKeepsakeSummary(userId: string, eventId: string) {
     const event = await this.getEventDetail(userId, eventId);
 
