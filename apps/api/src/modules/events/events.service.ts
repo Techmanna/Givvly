@@ -1391,7 +1391,11 @@ export class EventsService {
         where: {
           userId: ev.ownerId,
           type: "EVENT_DAY_REACHED",
-          body: { contains: ev.name },
+          OR: [
+            { data: { path: ["eventId"], equals: ev.id } },
+            { title: { contains: ev.name } },
+            { body: { contains: ev.name } },
+          ],
         },
       });
 
@@ -1441,7 +1445,11 @@ export class EventsService {
         where: {
           userId: ev.ownerId,
           type: "EVENT_ENDED_ARCHIVED",
-          body: { contains: ev.name },
+          OR: [
+            { data: { path: ["eventId"], equals: ev.id } },
+            { title: { contains: ev.name } },
+            { body: { contains: ev.name } },
+          ],
         },
       });
 
