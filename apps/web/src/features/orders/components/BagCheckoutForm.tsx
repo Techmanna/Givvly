@@ -43,7 +43,7 @@ import {
 import { PaymentGatewayModal } from "./PaymentGatewayModal";
 import { openGatewayCheckout } from "@/features/gifts/monnify";
 import { verifyOrderPayment } from "../api";
-import { useCreateDirectOrder, useOrdersList } from "../hooks/useOrders";
+import { useCreateDirectOrder, useOrdersList, useTaxSettings } from "../hooks/useOrders";
 import {
   useActiveDiscounts,
   useShippingZones,
@@ -161,6 +161,7 @@ export function BagCheckoutForm() {
 
   // Presaved Addresses state
   const { data: pastOrders = [] } = useOrdersList();
+  const { data: taxSettings } = useTaxSettings();
   const { addresses, addAddress } = useSavedAddressStore();
   const [selectedAddressId, setSelectedAddressId] = React.useState<string | null>(null);
   const [saveAddressEnabled, setSaveAddressEnabled] = React.useState(true);
@@ -305,8 +306,15 @@ export function BagCheckoutForm() {
       calculateOrderVatAndTotal({
         subtotalKobo: discountedSubtotalKobo,
         shippingFeeKobo,
+        applyVat: Boolean(taxSettings?.vatEnabled),
+        vatRate: (taxSettings?.vatRatePercent ?? 7.5) / 100,
       }),
-    [discountedSubtotalKobo, shippingFeeKobo]
+    [
+      discountedSubtotalKobo,
+      shippingFeeKobo,
+      taxSettings?.vatEnabled,
+      taxSettings?.vatRatePercent,
+    ]
   );
   const smsFeeKobo = sendRecipientSms ? SMS_FEE_PER_RECIPIENT_KOBO : 0;
   const grandTotalKobo = vatCalc.totalKobo + smsFeeKobo;
@@ -1131,10 +1139,12 @@ export function BagCheckoutForm() {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between text-muted-foreground">
-                  <span>VAT (7.5% on gifts)</span>
-                  <Money amountKobo={vatCalc.giftVatKobo} className="font-medium text-foreground" />
-                </div>
+                {vatCalc.giftVatKobo > 0 && (
+                  <div className="flex items-center justify-between text-muted-foreground">
+                    <span>VAT ({taxSettings?.vatRatePercent ?? 7.5}% on gifts)</span>
+                    <Money amountKobo={vatCalc.giftVatKobo} className="font-medium text-foreground" />
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between text-muted-foreground">
                   <span>
@@ -1184,9 +1194,11 @@ export function BagCheckoutForm() {
                       className="text-lg font-bold text-primary"
                     />
                   </div>
-                  <p className="text-right text-[11px] text-muted-foreground">
-                    includes <Money amountKobo={vatCalc.totalVatKobo} className="font-medium" /> VAT
-                  </p>
+                  {vatCalc.totalVatKobo > 0 && (
+                    <p className="text-right text-[11px] text-muted-foreground">
+                      includes <Money amountKobo={vatCalc.totalVatKobo} className="font-medium" /> VAT
+                    </p>
+                  )}
                 </div>
               </div>
 

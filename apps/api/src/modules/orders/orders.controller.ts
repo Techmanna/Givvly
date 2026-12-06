@@ -101,6 +101,13 @@ export class OrdersController {
   }
 
   @Public()
+  @Get("orders/tax-settings")
+  @ApiOperation({ summary: "Get public VAT configuration for storefront checkout" })
+  async getPublicTaxSettings() {
+    return this.ordersService.getPublicTaxSettings();
+  }
+
+  @Public()
   @Get("orders/pay/:token")
   @ApiOperation({ summary: "Get public order summary & payment options by tracking token" })
   @ApiParam({ name: "token", description: "Order tracking token or ID" })

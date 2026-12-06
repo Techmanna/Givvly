@@ -392,11 +392,13 @@ export function GiveMoneyForm({
     name: "message",
   });
 
+  const numericWatchedAmount =
+    typeof watchedAmountNaira === "number"
+      ? watchedAmountNaira
+      : Number(watchedAmountNaira);
   const safeAmountNaira =
-    typeof watchedAmountNaira === "number" &&
-    Number.isFinite(watchedAmountNaira) &&
-    watchedAmountNaira >= 500
-      ? Math.round(watchedAmountNaira)
+    Number.isFinite(numericWatchedAmount) && numericWatchedAmount >= 500
+      ? Math.round(numericWatchedAmount)
       : 0;
   const amountKobo = pendingPayment?.amountKobo ?? nairaToKobo(safeAmountNaira);
   const serviceFeeKobo =
@@ -684,8 +686,9 @@ export function GiveMoneyForm({
             inputMode="numeric"
             min={500}
             max={1_000_000}
-            step={100}
+            step={1}
             {...form.register("amountNaira", {
+              valueAsNumber: true,
               onChange: (e) => {
                 setPendingPayment(null);
                 const val = Number(e.target.value);

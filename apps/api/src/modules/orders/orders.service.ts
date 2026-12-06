@@ -290,10 +290,14 @@ export class OrdersService {
           ? 0
           : STANDARD_DELIVERY_FEE_KOBO;
 
-    const vatRate = 0.075;
-    const giftVatKobo = allDigital ? 0 : Math.round(discountedSubtotalKobo * vatRate);
+    const taxSettings = await this.getPublicTaxSettings();
+    const vatRate = taxSettings.vatEnabled ? taxSettings.vatRatePercent / 100 : 0;
+    const giftVatKobo =
+      allDigital || !taxSettings.vatEnabled
+        ? 0
+        : Math.round(discountedSubtotalKobo * vatRate);
     const shippingVatKobo =
-      !allDigital && deliveryFeeKobo > 0
+      !allDigital && taxSettings.vatEnabled && deliveryFeeKobo > 0
         ? deliveryFeeKobo - Math.round(deliveryFeeKobo / (1 + vatRate))
         : 0;
     const vatKobo = giftVatKobo + shippingVatKobo;
@@ -1645,6 +1649,28 @@ export class OrdersService {
     }
 
     return this.buildOrderInvoiceHtml(order);
+  }
+
+  async getPublicTaxSettings(): Promise<{
+    vatEnabled: boolean;
+    vatRatePercent: number;
+  }> {
+    try {
+      const taxSetting = await (this.prisma as any).platformSetting?.findUnique({
+        where: { key: "tax_settings" },
+      });
+      const val = (taxSetting?.value as Record<string, unknown>) || {};
+      const rawRate = Number(val.vatRatePercent);
+      return {
+        vatEnabled: typeof val.vatEnabled === "boolean" ? val.vatEnabled : false,
+        vatRatePercent:
+          Number.isFinite(rawRate) && rawRate >= 0 && rawRate <= 100
+            ? rawRate
+            : 7.5,
+      };
+    } catch {
+      return { vatEnabled: false, vatRatePercent: 7.5 };
+    }
   }
 
   async getPublicPaymentDetails(token: string) {

@@ -1027,10 +1027,20 @@ export class AdminService {
 
     const discountKobo = Math.min(dto.discountKobo ?? 0, subtotalKobo);
     const discountedSubtotalKobo = Math.max(0, subtotalKobo - discountKobo);
-    const vatRate = 0.075;
+    const taxSetting = await (this.prisma as any).platformSetting
+      ?.findUnique({ where: { key: "tax_settings" } })
+      .catch(() => null);
+    const taxVal = (taxSetting?.value as Record<string, unknown>) || {};
+    const vatEnabled = typeof taxVal.vatEnabled === "boolean" ? taxVal.vatEnabled : false;
+    const rawVatRate = Number(taxVal.vatRatePercent);
+    const vatRatePercent =
+      Number.isFinite(rawVatRate) && rawVatRate >= 0 && rawVatRate <= 100
+        ? rawVatRate
+        : 7.5;
+    const vatRate = vatEnabled ? vatRatePercent / 100 : 0;
     const giftVatKobo = Math.round(discountedSubtotalKobo * vatRate);
     const shippingVatKobo =
-      deliveryFeeKobo > 0
+      vatEnabled && deliveryFeeKobo > 0
         ? deliveryFeeKobo - Math.round(deliveryFeeKobo / (1 + vatRate))
         : 0;
     const vatKobo = giftVatKobo + shippingVatKobo;
@@ -3463,12 +3473,15 @@ export class AdminService {
   }
 
   async getPlatformSettings() {
-    const [setting, bankSetting] = await Promise.all([
+    const [setting, bankSetting, taxSetting] = await Promise.all([
       (this.prisma as any).platformSetting?.findUnique({
         where: { key: "event_lifecycle" },
       }),
       (this.prisma as any).platformSetting?.findUnique({
         where: { key: "official_bank_account" },
+      }),
+      (this.prisma as any).platformSetting?.findUnique({
+        where: { key: "tax_settings" },
       }),
     ]);
     const val = (setting?.value as Record<string, unknown>) || {};
@@ -3498,13 +3511,25 @@ export class AdminService {
         "",
     };
 
+    const taxVal = (taxSetting?.value as Record<string, unknown>) || {};
+    const rawVatRate = Number(taxVal.vatRatePercent);
+    const taxSettings = {
+      vatEnabled:
+        typeof taxVal.vatEnabled === "boolean" ? taxVal.vatEnabled : false,
+      vatRatePercent:
+        Number.isFinite(rawVatRate) && rawVatRate >= 0 && rawVatRate <= 100
+          ? rawVatRate
+          : 7.5,
+    };
+
     return {
       eventLifecycle: {
         autoArchiveEnabled,
         archiveAfterHours,
       },
       officialBankAccount,
-      updatedAt: setting?.updatedAt ?? bankSetting?.updatedAt ?? null,
+      taxSettings,
+      updatedAt: setting?.updatedAt ?? bankSetting?.updatedAt ?? taxSetting?.updatedAt ?? null,
     };
   }
 
@@ -3516,6 +3541,10 @@ export class AdminService {
         bankName?: string;
         accountNumber?: string;
         accountName?: string;
+      };
+      taxSettings?: {
+        vatEnabled?: boolean;
+        vatRatePercent?: number;
       };
     },
     adminId?: string
@@ -3573,19 +3602,46 @@ export class AdminService {
       });
     }
 
+    let taxSettings = current.taxSettings;
+    if (dto.taxSettings) {
+      const nextVatRate =
+        dto.taxSettings.vatRatePercent ?? current.taxSettings.vatRatePercent;
+      if (!Number.isFinite(nextVatRate) || nextVatRate < 0 || nextVatRate > 100) {
+        throw new BadRequestException("vatRatePercent must be between 0 and 100");
+      }
+      taxSettings = {
+        vatEnabled:
+          dto.taxSettings.vatEnabled ?? current.taxSettings.vatEnabled,
+        vatRatePercent: Number(nextVatRate),
+      };
+      await (this.prisma as any).platformSetting.upsert({
+        where: { key: "tax_settings" },
+        create: {
+          key: "tax_settings",
+          value: taxSettings,
+          updatedBy: adminId ?? null,
+        },
+        update: {
+          value: taxSettings,
+          updatedBy: adminId ?? null,
+        },
+      });
+    }
+
     if (adminId) {
       await this.logAudit(
         adminId,
         "ADMIN_SETTINGS_UPDATE",
         "PlatformSetting",
         "event_lifecycle",
-        { autoArchiveEnabled, archiveAfterHours, officialBankAccount }
+        { autoArchiveEnabled, archiveAfterHours, officialBankAccount, taxSettings }
       );
     }
 
     return {
       eventLifecycle: { autoArchiveEnabled, archiveAfterHours },
       officialBankAccount,
+      taxSettings,
       updatedAt: saved.updatedAt,
     };
   }

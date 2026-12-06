@@ -41,6 +41,7 @@ import {
   useAdminShippingZones,
   useCreateAdminOrder,
 } from "../hooks/useAdmin";
+import { useTaxSettings } from "@/features/orders/hooks/useOrders";
 
 type OrderItemDraft = {
   mode: "CATALOG" | "CUSTOM";
@@ -161,6 +162,7 @@ export function CreateAdminOrderDialog({
   const productsQuery = useAdminProducts({ enabled: open });
   const zonesQuery = useAdminShippingZones();
   const createOrderMutation = useCreateAdminOrder();
+  const { data: taxSettings } = useTaxSettings();
 
   const products = productsQuery.data ?? [];
   const zones = (zonesQuery.data ?? []).filter((z) => z.enabled !== false);
@@ -245,7 +247,10 @@ export function CreateAdminOrderDialog({
   const deliveryFeeKobo = customDeliveryNaira.trim()
     ? Math.round((parseFloat(customDeliveryNaira) || 0) * 100)
     : selectedZone?.priceKobo ?? 0;
-  const giftVatKobo = Math.round(discountedSubtotalKobo * 0.075);
+  const vatRate = taxSettings?.vatEnabled
+    ? (taxSettings.vatRatePercent ?? 7.5) / 100
+    : 0;
+  const giftVatKobo = Math.round(discountedSubtotalKobo * vatRate);
   const totalKobo = discountedSubtotalKobo + giftVatKobo + deliveryFeeKobo;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -730,7 +735,9 @@ export function CreateAdminOrderDialog({
 
             <div className="flex items-center justify-between rounded-xl border border-border/80 bg-muted/30 px-4 py-3 text-xs">
               <span className="text-muted-foreground">
-                Estimated Total (incl. 7.5% VAT & delivery):
+                {taxSettings?.vatEnabled
+                  ? `Estimated Total (incl. ${taxSettings.vatRatePercent ?? 7.5}% VAT & delivery):`
+                  : "Estimated Total (incl. delivery):"}
               </span>
               <Money amountKobo={totalKobo} className="text-base font-bold text-primary" />
             </div>

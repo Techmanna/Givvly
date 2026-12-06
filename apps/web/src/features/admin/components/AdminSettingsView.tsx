@@ -21,6 +21,10 @@ type PlatformSettingsResponse = {
     accountNumber: string;
     accountName: string;
   };
+  taxSettings?: {
+    vatEnabled: boolean;
+    vatRatePercent: number;
+  };
   updatedAt: string | null;
 };
 
@@ -37,6 +41,8 @@ export function AdminSettingsView() {
   const [bankName, setBankName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [accountName, setAccountName] = useState("");
+  const [vatEnabled, setVatEnabled] = useState(false);
+  const [vatRatePercent, setVatRatePercent] = useState("7.5");
 
   useEffect(() => {
     if (settingsQuery.data?.eventLifecycle) {
@@ -52,6 +58,10 @@ export function AdminSettingsView() {
       setAccountNumber(settingsQuery.data.officialBankAccount.accountNumber || "");
       setAccountName(settingsQuery.data.officialBankAccount.accountName || "");
     }
+    if (settingsQuery.data?.taxSettings) {
+      setVatEnabled(Boolean(settingsQuery.data.taxSettings.vatEnabled));
+      setVatRatePercent(String(settingsQuery.data.taxSettings.vatRatePercent ?? 7.5));
+    }
   }, [settingsQuery.data]);
 
   const updateMutation = useMutation({
@@ -62,6 +72,10 @@ export function AdminSettingsView() {
         bankName: string;
         accountNumber: string;
         accountName: string;
+      };
+      taxSettings: {
+        vatEnabled: boolean;
+        vatRatePercent: number;
       };
     }) =>
       api<PlatformSettingsResponse>("/admin/settings", {
@@ -87,6 +101,12 @@ export function AdminSettingsView() {
       return;
     }
 
+    const parsedVatRate = Number(vatRatePercent);
+    if (!Number.isFinite(parsedVatRate) || parsedVatRate < 0 || parsedVatRate > 100) {
+      toast.error("VAT rate must be between 0% and 100%.");
+      return;
+    }
+
     updateMutation.mutate({
       autoArchiveEnabled,
       archiveAfterHours: Math.round(parsedHours),
@@ -94,6 +114,10 @@ export function AdminSettingsView() {
         bankName: bankName.trim(),
         accountNumber: accountNumber.trim(),
         accountName: accountName.trim(),
+      },
+      taxSettings: {
+        vatEnabled,
+        vatRatePercent: parsedVatRate,
       },
     });
   };
@@ -216,6 +240,41 @@ export function AdminSettingsView() {
                     onChange={(e) => setAccountName(e.target.value)}
                   />
                 </div>
+              </div>
+
+              <div className="space-y-3 rounded-control border border-border bg-muted/20 p-4">
+                <div className="flex items-start gap-3">
+                  <Checkbox
+                    id="vat-enabled"
+                    checked={vatEnabled}
+                    onCheckedChange={(checked) => setVatEnabled(Boolean(checked))}
+                    className="mt-0.5"
+                  />
+                  <div className="space-y-1">
+                    <Label htmlFor="vat-enabled" className="cursor-pointer font-medium">
+                      Charge VAT on physical orders
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      Enable only if your business is VAT-registered with FIRS and required to collect and remit VAT.
+                    </p>
+                  </div>
+                </div>
+                {vatEnabled && (
+                  <div className="space-y-2 pt-1">
+                    <Label htmlFor="vat-rate-percent" className="text-xs">
+                      VAT Rate (%)
+                    </Label>
+                    <Input
+                      id="vat-rate-percent"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.1"
+                      value={vatRatePercent}
+                      onChange={(e) => setVatRatePercent(e.target.value)}
+                    />
+                  </div>
+                )}
               </div>
 
               <Button

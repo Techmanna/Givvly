@@ -114,15 +114,15 @@ export function UserAppHeader({ user: initialUser }: UserAppHeaderProps) {
     <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-card/90 backdrop-blur-md transition-all">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 gap-2">
         {/* Brand Logo & Celebrations Tag */}
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
           <div className="flex shrink-0 items-center gap-2">
             <BrandLogo href="/dashboard" showTagline={false} />
           </div>
 
-          {/* Desktop Navigation (xl+ to prevent wrapping when Wallet & Bag pills are shown) */}
+          {/* Desktop Navigation (xl+ with overflow-x-auto safety so it never overlaps Wallet/Bag) */}
           <nav
             aria-label="Main application navigation"
-            className="hidden xl:flex items-center gap-1 text-sm font-medium"
+            className="hidden xl:flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto scrollbar-none text-sm font-medium"
           >
             {navLinks.map((item) => {
               const isActive =
@@ -135,7 +135,7 @@ export function UserAppHeader({ user: initialUser }: UserAppHeaderProps) {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all duration-200",
+                    "flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-medium transition-all duration-200",
                     isActive
                       ? "bg-primary/10 text-primary font-semibold shadow-2xs"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"

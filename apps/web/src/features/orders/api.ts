@@ -357,3 +357,22 @@ export async function submitManualBankTransfer(
   return res?.data ?? res;
 }
 
+
+export type TaxSettings = {
+  vatEnabled: boolean;
+  vatRatePercent: number;
+};
+
+export async function fetchPublicTaxSettings(): Promise<TaxSettings> {
+  try {
+    const res = await api<any>("/orders/tax-settings");
+    const data = res?.data ?? res;
+    return {
+      vatEnabled: typeof data?.vatEnabled === "boolean" ? data.vatEnabled : false,
+      vatRatePercent:
+        typeof data?.vatRatePercent === "number" ? data.vatRatePercent : 7.5,
+    };
+  } catch {
+    return { vatEnabled: false, vatRatePercent: 7.5 };
+  }
+}

@@ -659,6 +659,10 @@ export class AdminController {
         accountNumber?: string;
         accountName?: string;
       };
+      taxSettings?: {
+        vatEnabled?: boolean;
+        vatRatePercent?: number;
+      };
     },
     @CurrentUser("id") adminId?: string
   ) {

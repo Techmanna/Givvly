@@ -161,7 +161,7 @@ export function OrderDetailView({
                 {order.items.map((item, idx) => (
                   <li
                     key={`${item.name}-${idx}`}
-                    className="flex items-center justify-between text-ink"
+                    className="flex items-center justify-between gap-3 text-ink"
                   >
                     <span>
                       {item.qty}× {item.name}

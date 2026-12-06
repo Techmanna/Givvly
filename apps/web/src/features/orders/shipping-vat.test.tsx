@@ -19,6 +19,10 @@ function createWrapper() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  client.setQueryData(["orders", "tax-settings"], {
+    vatEnabled: true,
+    vatRatePercent: 7.5,
+  });
   return ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );

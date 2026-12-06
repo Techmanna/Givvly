@@ -43,24 +43,66 @@ export function RelatedProductsSection({
 
   const allProducts = productsQuery.data ?? [];
 
-  // Filter out current product and VTU items, prioritize same category
-  const relatedProducts = allProducts
-    .filter(
-      (p) =>
-        p.id !== currentProduct.id &&
-        p.slug !== currentProduct.slug &&
-        p.slug !== "airtime" &&
-        p.slug !== "data" &&
-        !p.slug.startsWith("billspot-vtu-") &&
-        p.digitalKind !== "AIRTIME" &&
-        p.digitalKind !== "DATA"
-    )
-    .sort((a, b) => {
-      const aSameCategory = a.category === currentProduct.category ? -1 : 1;
-      const bSameCategory = b.category === currentProduct.category ? -1 : 1;
-      return aSameCategory - bSameCategory;
+  // Filter out current product and VTU items, then score by product relevance
+  const countOverlap = (a?: string[], b?: string[]) => {
+    if (!a?.length || !b?.length) return 0;
+    const setB = new Set(b.map((v) => v.toUpperCase()));
+    return a.reduce((acc, v) => acc + (setB.has(v.toUpperCase()) ? 1 : 0), 0);
+  };
+
+  const candidates = allProducts.filter(
+    (p) =>
+      p.id !== currentProduct.id &&
+      p.slug !== currentProduct.slug &&
+      p.slug !== "airtime" &&
+      p.slug !== "data" &&
+      !p.slug.startsWith("billspot-vtu-") &&
+      p.digitalKind !== "AIRTIME" &&
+      p.digitalKind !== "DATA"
+  );
+
+  const scoredCandidates = candidates
+    .map((p) => {
+      let relevance = 0;
+      if (p.category && currentProduct.category && p.category === currentProduct.category) {
+        relevance += 5;
+      }
+      relevance += countOverlap(p.mainCategories, currentProduct.mainCategories) * 3;
+      relevance += countOverlap(p.occasions, currentProduct.occasions) * 2;
+      relevance += countOverlap(p.relationships, currentProduct.relationships) * 2;
+      if (p.giftType && currentProduct.giftType && p.giftType === currentProduct.giftType) {
+        relevance += 2;
+      }
+      if (
+        p.gender &&
+        currentProduct.gender &&
+        currentProduct.gender !== "UNISEX" &&
+        p.gender === currentProduct.gender
+      ) {
+        relevance += 2;
+      }
+      if (Boolean(p.isCombo) === Boolean(currentProduct.isCombo)) {
+        relevance += 1;
+      }
+      const priceBase = Math.max(1, currentProduct.priceKobo);
+      const priceDiffRatio = Math.abs(p.priceKobo - currentProduct.priceKobo) / priceBase;
+      if (priceDiffRatio <= 0.4) {
+        relevance += 1;
+      }
+      const sortScore = relevance + (p.inStock ? 2 : 0);
+      return { product: p, relevance, sortScore, priceDiffRatio };
     })
-    .slice(0, 8);
+    .sort((a, b) => {
+      if (b.sortScore !== a.sortScore) return b.sortScore - a.sortScore;
+      return a.priceDiffRatio - b.priceDiffRatio;
+    });
+
+  const relevantOnly = scoredCandidates.filter((entry) => entry.relevance > 0);
+  const relatedProducts = (
+    relevantOnly.length >= 4 ? relevantOnly : scoredCandidates
+  )
+    .slice(0, 8)
+    .map((entry) => entry.product);
 
   const scrollLeft = () => {
     if (scrollContainerRef.current) {

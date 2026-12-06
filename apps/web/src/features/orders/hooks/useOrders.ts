@@ -10,6 +10,7 @@ import {
   payOrder,
   submitOrderDispute,
   submitOrderReview,
+  fetchPublicTaxSettings,
 } from "../api";
 import { orderKeys } from "../keys";
 import type {
@@ -128,3 +129,12 @@ export function usePayBespokeWishQuote(token: string) {
   });
 }
 
+
+export function useTaxSettings() {
+  return useQuery({
+    queryKey: ["orders", "tax-settings"],
+    queryFn: () => fetchPublicTaxSettings(),
+    staleTime: 60_000,
+    initialData: { vatEnabled: false, vatRatePercent: 7.5 },
+  });
+}

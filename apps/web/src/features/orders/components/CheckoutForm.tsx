@@ -48,7 +48,7 @@ import {
   normalizeNigerianPhoneDigits,
 } from "../utils/nigerian-network";
 import { directCheckoutSchema } from "../schemas";
-import { useCreateDirectOrder, useOrdersList } from "../hooks/useOrders";
+import { useCreateDirectOrder, useOrdersList, useTaxSettings } from "../hooks/useOrders";
 import { createSingleProductWhatsAppLink } from "@/lib/whatsapp";
 import { trackEvent } from "@/lib/analytics";
 import { WhatsAppOrderSection } from "@/components/shared/WhatsAppOrderSection";
@@ -95,6 +95,7 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
   const { data: walletSummary } = useWalletSummary(1, 5, true);
   const { data: shippingZones = [] } = useShippingZones();
   const { data: activeDiscounts = [] } = useActiveDiscounts();
+  const { data: taxSettings } = useTaxSettings();
   const [selectedShippingZoneId, setSelectedShippingZoneId] = React.useState("");
 
   React.useEffect(() => {
@@ -227,6 +228,9 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
   const [airtimeAmountNaira, setAirtimeAmountNaira] = React.useState<number>(5000);
   const [selectedPlanId, setSelectedPlanId] = React.useState<string>("");
   const [planSearch, setPlanSearch] = React.useState<string>("");
+  const [planDurationFilter, setPlanDurationFilter] = React.useState<
+    "ALL" | "DAILY" | "WEEKLY" | "MONTHLY" | "OTHER"
+  >("ALL");
   const [multiPhoneMode, setMultiPhoneMode] = React.useState<boolean>(false);
   const [sendRecipientSms, setSendRecipientSms] = React.useState<boolean>(false);
   const [extraPhonesInput, setExtraPhonesInput] = React.useState<string>("");
@@ -278,6 +282,47 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
         p.bill_item_identifier.toLowerCase().includes(q)
     );
   }, [allPlans, planSearch]);
+
+  const groupedPlans = React.useMemo(() => {
+    type PlanGroupKey = "DAILY" | "WEEKLY" | "MONTHLY" | "OTHER";
+    const classify = (name: string): PlanGroupKey => {
+      const n = name.toLowerCase();
+      if (
+        /\b(daily|hourly|night|binge|weekend)\b/.test(n) ||
+        /\b[1-6]\s*-?\s*days?\b/.test(n) ||
+        /\b(24|48|72)\s*hrs?\b/.test(n)
+      ) {
+        return "DAILY";
+      }
+      if (
+        /\b(weekly|week|2\s*weeks?)\b/.test(n) ||
+        /\b(7|14)\s*-?\s*days?\b/.test(n)
+      ) {
+        return "WEEKLY";
+      }
+      if (
+        /\b(monthly|month|months|annual|yearly|year)\b/.test(n) ||
+        /\b(28|29|30|31|60|90|180|365)\s*-?\s*days?\b/.test(n)
+      ) {
+        return "MONTHLY";
+      }
+      return "OTHER";
+    };
+
+    const buckets: Record<PlanGroupKey, typeof filteredPlans> = {
+      DAILY: [],
+      WEEKLY: [],
+      MONTHLY: [],
+      OTHER: [],
+    };
+    for (const plan of filteredPlans) {
+      buckets[classify(plan.name)].push(plan);
+    }
+    for (const key of Object.keys(buckets) as PlanGroupKey[]) {
+      buckets[key].sort((a, b) => a.amount - b.amount);
+    }
+    return buckets;
+  }, [filteredPlans]);
 
   const [createdOrder, setCreatedOrder] = React.useState<Order | null>(null);
   const [paymentDetails, setPaymentDetails] = React.useState<{
@@ -476,8 +521,17 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
         : calculateOrderVatAndTotal({
             subtotalKobo: discountedGiftSubtotalKobo,
             shippingFeeKobo,
+            applyVat: Boolean(taxSettings?.vatEnabled),
+            vatRate: (taxSettings?.vatRatePercent ?? 7.5) / 100,
           }),
-    [isVtuProduct, giftSubtotalKobo, discountedGiftSubtotalKobo, shippingFeeKobo]
+    [
+      isVtuProduct,
+      giftSubtotalKobo,
+      discountedGiftSubtotalKobo,
+      shippingFeeKobo,
+      taxSettings?.vatEnabled,
+      taxSettings?.vatRatePercent,
+    ]
   );
   const smsFeeKobo = sendRecipientSms
     ? SMS_FEE_PER_RECIPIENT_KOBO * (isVtuProduct ? recipientsCount : 1)
@@ -986,40 +1040,95 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
                       <div className="h-14 animate-pulse rounded-xl bg-surface-subtle" />
                     </div>
                   ) : (
-                    <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {filteredPlans.map((plan) => {
-                          const isSelected =
-                            selectedPlan?.bill_item_identifier ===
-                            plan.bill_item_identifier;
-                          return (
-                            <button
-                              key={plan.bill_item_identifier}
-                              type="button"
-                              onClick={() =>
-                                setSelectedPlanId(plan.bill_item_identifier)
-                              }
-                              className={`flex items-center justify-between gap-2 rounded-xl border p-3 text-left transition-all ${isSelected
-                                  ? "border-primary bg-primary/10 ring-1 ring-primary"
-                                  : "border-border bg-card hover:border-primary/40"
-                                }`}
-                            >
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate text-xs font-semibold text-ink">
-                                  {plan.name}
-                                </p>
-                                <p className="text-[10px] font-mono text-ink-muted">
-                                  {plan.bill_item_identifier}
-                                </p>
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        {(
+                          [
+                            { key: "ALL", label: "All", count: filteredPlans.length },
+                            { key: "DAILY", label: "Daily", count: groupedPlans.DAILY.length },
+                            { key: "WEEKLY", label: "Weekly", count: groupedPlans.WEEKLY.length },
+                            { key: "MONTHLY", label: "Monthly", count: groupedPlans.MONTHLY.length },
+                            ...(groupedPlans.OTHER.length > 0
+                              ? [{ key: "OTHER" as const, label: "Other", count: groupedPlans.OTHER.length }]
+                              : []),
+                          ] satisfies Array<{
+                            key: "ALL" | "DAILY" | "WEEKLY" | "MONTHLY" | "OTHER";
+                            label: string;
+                            count: number;
+                          }>
+                        ).map((tab) => (
+                          <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => setPlanDurationFilter(tab.key)}
+                            className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                              planDurationFilter === tab.key
+                                ? "bg-primary text-primary-foreground"
+                                : "border border-border bg-card text-ink-muted hover:text-ink"
+                            }`}
+                          >
+                            {tab.label} ({tab.count})
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="max-h-72 space-y-4 overflow-y-auto pr-1">
+                        {(
+                          [
+                            { key: "DAILY", label: "Daily Plans" },
+                            { key: "WEEKLY", label: "Weekly Plans" },
+                            { key: "MONTHLY", label: "Monthly Plans" },
+                            { key: "OTHER", label: "Other Plans" },
+                          ] as const
+                        )
+                          .filter(
+                            (sec) =>
+                              (planDurationFilter === "ALL" ||
+                                planDurationFilter === sec.key) &&
+                              groupedPlans[sec.key].length > 0
+                          )
+                          .map((section) => (
+                            <div key={section.key} className="space-y-2">
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                                {section.label} ({groupedPlans[section.key].length})
+                              </p>
+                              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                {groupedPlans[section.key].map((plan) => {
+                                  const isSelected =
+                                    selectedPlan?.bill_item_identifier ===
+                                    plan.bill_item_identifier;
+                                  return (
+                                    <button
+                                      key={plan.bill_item_identifier}
+                                      type="button"
+                                      onClick={() =>
+                                        setSelectedPlanId(plan.bill_item_identifier)
+                                      }
+                                      className={`flex items-center justify-between gap-2 rounded-xl border p-3 text-left transition-all ${
+                                        isSelected
+                                          ? "border-primary bg-primary/10 ring-1 ring-primary"
+                                          : "border-border bg-card hover:border-primary/40"
+                                      }`}
+                                    >
+                                      <div className="min-w-0 flex-1">
+                                        <p className="truncate text-xs font-semibold text-ink">
+                                          {plan.name}
+                                        </p>
+                                        <p className="text-[10px] font-mono text-ink-muted">
+                                          {plan.bill_item_identifier}
+                                        </p>
+                                      </div>
+                                      <div className="text-right">
+                                        <span className="text-xs font-bold text-primary">
+                                          ₦{plan.amount.toLocaleString()}
+                                        </span>
+                                      </div>
+                                    </button>
+                                  );
+                                })}
                               </div>
-                              <div className="text-right">
-                                <span className="text-xs font-bold text-primary">
-                                  ₦{plan.amount.toLocaleString()}
-                                </span>
-                              </div>
-                            </button>
-                          );
-                        })}
+                            </div>
+                          ))}
                       </div>
                     </div>
                   )}
@@ -1516,9 +1625,9 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
                   </span>
                 </div>
               )}
-              {!isVtuProduct && (
+              {!isVtuProduct && vatCalc.giftVatKobo > 0 && (
                 <div className="flex items-center justify-between text-ink-muted">
-                  <span>VAT (7.5% on gift)</span>
+                  <span>VAT ({taxSettings?.vatRatePercent ?? 7.5}% on gift)</span>
                   <Money amountKobo={vatCalc.giftVatKobo} />
                 </div>
               )}
