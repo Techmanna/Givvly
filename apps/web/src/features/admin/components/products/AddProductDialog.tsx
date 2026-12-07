@@ -963,7 +963,7 @@ export function AddProductDialog({
                 <Input
                   type="number"
                   min={0}
-                  step="50"
+                  step="any"
                   placeholder="Cost ₦ (opt)"
                   value={variantInput.costPriceNaira}
                   onChange={(e) => {
@@ -985,7 +985,7 @@ export function AddProductDialog({
                 <Input
                   type="number"
                   min={100}
-                  step="50"
+                  step="any"
                   placeholder={
                     formData.priceNaira
                       ? `Sell ₦ (def: ${formData.priceNaira})`

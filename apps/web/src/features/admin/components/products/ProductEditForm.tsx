@@ -1178,7 +1178,7 @@ export function ProductEditForm({
                       <Input
                         type="number"
                         min="0"
-                        step="100"
+                        step="any"
                         value={variant.priceNaira}
                         onChange={(e) =>
                           handleUpdateVariant(idx, {
@@ -1307,7 +1307,7 @@ export function ProductEditForm({
                   <Input
                     type="number"
                     min="0"
-                    step="100"
+                    step="any"
                     placeholder="Price in ₦"
                     value={variantInput.priceNaira}
                     onChange={(e) =>
