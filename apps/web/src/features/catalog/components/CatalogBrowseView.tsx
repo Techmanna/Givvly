@@ -20,18 +20,25 @@ export function CatalogBrowseView() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  const sortParam = searchParams.get("sortBy");
+  const validSortBy =
+    sortParam === "popularity" ||
+    sortParam === "price_asc" ||
+    sortParam === "price_desc" ||
+    sortParam === "newest"
+      ? sortParam
+      : undefined;
+
   const filters: CatalogFilters = {
     mainCategory: searchParams.get("mainCategory") ?? "ALL",
     occasion: searchParams.get("occasion") ?? "ALL",
     relationship: searchParams.get("relationship") ?? "ALL",
-    giftType: searchParams.get("giftType") ?? "ALL",
-    gender: searchParams.get("gender") ?? "ALL",
-    ageGroup: searchParams.get("ageGroup") ?? "ALL",
     isCombo: searchParams.get("isCombo") === "true" ? true : undefined,
     maxPriceKobo: searchParams.get("maxPriceKobo")
       ? Number(searchParams.get("maxPriceKobo"))
       : undefined,
     q: searchParams.get("q") ?? "",
+    sortBy: validSortBy,
   };
 
   const productsQuery = useCatalogProducts(filters);
@@ -50,15 +57,6 @@ export function CatalogBrowseView() {
     if (next.relationship && next.relationship !== "ALL") {
       params.set("relationship", next.relationship);
     }
-    if (next.giftType && next.giftType !== "ALL") {
-      params.set("giftType", next.giftType);
-    }
-    if (next.gender && next.gender !== "ALL") {
-      params.set("gender", next.gender);
-    }
-    if (next.ageGroup && next.ageGroup !== "ALL") {
-      params.set("ageGroup", next.ageGroup);
-    }
     if (next.isCombo) {
       params.set("isCombo", "true");
     }
@@ -67,6 +65,9 @@ export function CatalogBrowseView() {
     }
     if (next.q && next.q.trim()) {
       params.set("q", next.q.trim());
+    }
+    if (next.sortBy && next.sortBy !== "newest") {
+      params.set("sortBy", next.sortBy);
     }
     const qs = params.toString();
     router.replace(qs ? `/gifts?${qs}` : "/gifts");

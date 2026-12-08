@@ -7,3 +7,5 @@ export * from "./ProductActivityTab";
 export * from "./ProductEditForm";
 export * from "./ProductDetailModal";
 export * from "./BulkActionBar";
+export * from "./ExportProductsDialog";
+export * from "./export-products-csv";

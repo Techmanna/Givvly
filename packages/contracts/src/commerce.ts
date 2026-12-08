@@ -277,6 +277,7 @@ export type CatalogFilters = {
   isCombo?: boolean;
   maxPriceKobo?: number;
   q?: string;
+  sortBy?: "newest" | "popularity" | "price_asc" | "price_desc";
 };
 
 // Group gift contribution schema (Section 8.1)

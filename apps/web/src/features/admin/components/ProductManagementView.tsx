@@ -22,6 +22,9 @@ import {
   ProductCardItem,
   ProductDetailModal,
   BulkActionBar,
+  ExportProductsDialog,
+  type AdminProductStatusFilter,
+  type AdminProductStockFilter,
 } from "./products";
 
 export function ProductManagementView() {
@@ -34,6 +37,8 @@ export function ProductManagementView() {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [combosOnly, setCombosOnly] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<AdminProductStatusFilter>("ALL");
+  const [stockFilter, setStockFilter] = useState<AdminProductStockFilter>("ALL");
   const [selectedProduct, setSelectedProduct] = useState<AdminProduct | null>(null);
   const [page, setPage] = useState(1);
   const [dialogTab, setDialogTab] = useState<"overview" | "activity" | "edit">("overview");
@@ -45,12 +50,31 @@ export function ProductManagementView() {
   const allOrders = ordersQuery.data ?? [];
 
   const filteredProducts = products.filter((p) => {
+    const q = search.trim().toLowerCase();
     const matchesSearch =
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.description.toLowerCase().includes(search.toLowerCase());
+      !q ||
+      p.name.toLowerCase().includes(q) ||
+      p.slug.toLowerCase().includes(q) ||
+      p.description.toLowerCase().includes(q) ||
+      p.vendorName.toLowerCase().includes(q);
     const matchesCategory = matchesProductCategory(p, selectedCategory);
     const matchesCombo = !combosOnly || p.isCombo;
-    return matchesSearch && matchesCategory && matchesCombo;
+    const isActive = p.active !== false;
+    const matchesStatus =
+      statusFilter === "ALL" ||
+      (statusFilter === "ACTIVE" && isActive) ||
+      (statusFilter === "INACTIVE" && !isActive);
+    const matchesStock =
+      stockFilter === "ALL" ||
+      (stockFilter === "IN_STOCK" && p.inStock) ||
+      (stockFilter === "OUT_OF_STOCK" && !p.inStock);
+    return (
+      matchesSearch &&
+      matchesCategory &&
+      matchesCombo &&
+      matchesStatus &&
+      matchesStock
+    );
   });
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
@@ -78,6 +102,25 @@ export function ProductManagementView() {
 
   const handleCombosToggle = (checked: boolean) => {
     setCombosOnly(checked);
+    setPage(1);
+  };
+
+  const handleStatusChange = (status: AdminProductStatusFilter) => {
+    setStatusFilter(status);
+    setPage(1);
+  };
+
+  const handleStockChange = (stock: AdminProductStockFilter) => {
+    setStockFilter(stock);
+    setPage(1);
+  };
+
+  const handleClearFilters = () => {
+    setSearch("");
+    setSelectedCategory("ALL");
+    setCombosOnly(false);
+    setStatusFilter("ALL");
+    setStockFilter("ALL");
     setPage(1);
   };
 
@@ -185,7 +228,13 @@ export function ProductManagementView() {
           </p>
         </div>
 
-        <AddProductDialog />
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportProductsDialog
+            products={products}
+            disabled={productsQuery.isLoading}
+          />
+          <AddProductDialog />
+        </div>
       </div>
 
       {/* Filter and Search Bar */}
@@ -196,6 +245,11 @@ export function ProductManagementView() {
         onCombosToggle={handleCombosToggle}
         selectedCategory={selectedCategory}
         onCategoryChange={handleCategoryChange}
+        statusFilter={statusFilter}
+        onStatusChange={handleStatusChange}
+        stockFilter={stockFilter}
+        onStockChange={handleStockChange}
+        onClearFilters={handleClearFilters}
       />
 
       {/* Products Grid */}

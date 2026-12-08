@@ -1,9 +1,20 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { MAIN_COLLECTIONS } from "@/features/catalog";
+
+export type AdminProductStatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
+export type AdminProductStockFilter = "ALL" | "IN_STOCK" | "OUT_OF_STOCK";
 
 interface ProductFiltersBarProps {
   search: string;
@@ -12,6 +23,11 @@ interface ProductFiltersBarProps {
   onCombosToggle: (value: boolean) => void;
   selectedCategory: string;
   onCategoryChange: (category: string) => void;
+  statusFilter: AdminProductStatusFilter;
+  onStatusChange: (status: AdminProductStatusFilter) => void;
+  stockFilter: AdminProductStockFilter;
+  onStockChange: (stock: AdminProductStockFilter) => void;
+  onClearFilters?: () => void;
 }
 
 export function ProductFiltersBar({
@@ -21,33 +37,97 @@ export function ProductFiltersBar({
   onCombosToggle,
   selectedCategory,
   onCategoryChange,
+  statusFilter,
+  onStatusChange,
+  stockFilter,
+  onStockChange,
+  onClearFilters,
 }: ProductFiltersBarProps) {
+  const hasActiveFilters = Boolean(
+    search.trim() ||
+      combosOnly ||
+      selectedCategory !== "ALL" ||
+      statusFilter !== "ALL" ||
+      stockFilter !== "ALL"
+  );
+
   return (
     <div className="space-y-3 rounded-xl border border-border bg-card p-4">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search product name, items or description..."
-            className="pl-9 text-xs"
+            placeholder="Search by product name, slug, description, or vendor..."
+            className="h-9 pl-9 text-xs"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
           />
         </div>
 
-        <div className="flex items-center gap-4">
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Select
+            value={statusFilter}
+            onValueChange={(val) =>
+              onStatusChange(val as AdminProductStatusFilter)
+            }
+          >
+            <SelectTrigger
+              aria-label="Filter by product status"
+              className="h-9 w-[135px] text-xs"
+            >
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Statuses</SelectItem>
+              <SelectItem value="ACTIVE">Active</SelectItem>
+              <SelectItem value="INACTIVE">Inactive</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={stockFilter}
+            onValueChange={(val) =>
+              onStockChange(val as AdminProductStockFilter)
+            }
+          >
+            <SelectTrigger
+              aria-label="Filter by stock status"
+              className="h-9 w-[135px] text-xs"
+            >
+              <SelectValue placeholder="All Stock" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Stock</SelectItem>
+              <SelectItem value="IN_STOCK">In Stock</SelectItem>
+              <SelectItem value="OUT_OF_STOCK">Out of Stock</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border/70 px-2.5 py-1.5 text-xs font-medium text-foreground">
             <Switch
               checked={combosOnly}
               onCheckedChange={onCombosToggle}
             />
-            <span>Predefined Combos Only</span>
+            <span>Combos Only</span>
           </label>
+
+          {hasActiveFilters && onClearFilters && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onClearFilters}
+              className="h-8 gap-1 px-2 text-xs text-muted-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+              Clear
+            </Button>
+          )}
         </div>
       </div>
 
       {/* Category Pills */}
-      <div className="flex flex-wrap gap-1.5 pt-1 border-t border-border/40">
+      <div className="flex flex-wrap gap-1.5 border-t border-border/40 pt-2">
         {MAIN_COLLECTIONS.map((col) => (
           <button
             key={col.value}

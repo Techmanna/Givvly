@@ -211,11 +211,13 @@ export class CatalogService {
     if (query.mainCategory && query.mainCategory !== "ALL") {
       const cat = query.mainCategory.toUpperCase();
       if (cat === "COMBOS") {
-        where.OR = [
-          { title: { contains: "combo", mode: "insensitive" } },
-          { title: { contains: "box", mode: "insensitive" } },
-          { title: { contains: "hamper", mode: "insensitive" } },
-        ];
+        where.AND.push({
+          OR: [
+            { title: { contains: "combo", mode: "insensitive" } },
+            { title: { contains: "box", mode: "insensitive" } },
+            { title: { contains: "hamper", mode: "insensitive" } },
+          ],
+        });
       } else if (cat === "WEDDING") {
         where.occasions = { has: "WEDDING" };
       } else if (cat === "BIRTHDAY") {
@@ -227,29 +229,68 @@ export class CatalogService {
       } else if (cat === "FOR_HER") {
         where.relationships = { hasSome: ["WIFE", "GIRLFRIEND", "SISTER", "MOTHER"] };
       } else if (cat === "FLOWERS") {
-        where.OR = [
-          { title: { contains: "flower", mode: "insensitive" } },
-          { title: { contains: "bouquet", mode: "insensitive" } },
-          { description: { contains: "rose", mode: "insensitive" } },
-        ];
+        where.AND.push({
+          OR: [
+            { title: { contains: "flower", mode: "insensitive" } },
+            { title: { contains: "bouquet", mode: "insensitive" } },
+            { description: { contains: "rose", mode: "insensitive" } },
+          ],
+        });
       } else if (cat === "CHOCOLATES") {
-        where.OR = [
-          { title: { contains: "chocolate", mode: "insensitive" } },
-          { title: { contains: "truffle", mode: "insensitive" } },
-          { description: { contains: "confection", mode: "insensitive" } },
-        ];
+        where.AND.push({
+          OR: [
+            { title: { contains: "chocolate", mode: "insensitive" } },
+            { title: { contains: "truffle", mode: "insensitive" } },
+            { description: { contains: "confection", mode: "insensitive" } },
+          ],
+        });
       } else if (cat === "FOOD_DRINKS") {
-        where.OR = [
-          { title: { contains: "wine", mode: "insensitive" } },
-          { title: { contains: "champagne", mode: "insensitive" } },
-          { title: { contains: "gourmet", mode: "insensitive" } },
-        ];
+        where.AND.push({
+          OR: [
+            { title: { contains: "wine", mode: "insensitive" } },
+            { title: { contains: "champagne", mode: "insensitive" } },
+            { title: { contains: "gourmet", mode: "insensitive" } },
+            { description: { contains: "drink", mode: "insensitive" } },
+          ],
+        });
       } else if (cat === "LUXURY") {
-        where.OR = [
-          { title: { contains: "luxury", mode: "insensitive" } },
-          { title: { contains: "gold", mode: "insensitive" } },
-          { title: { contains: "royal", mode: "insensitive" } },
-        ];
+        where.AND.push({
+          OR: [
+            { title: { contains: "luxury", mode: "insensitive" } },
+            { title: { contains: "gold", mode: "insensitive" } },
+            { title: { contains: "royal", mode: "insensitive" } },
+          ],
+        });
+      } else if (cat === "BEAUTY_WELLNESS") {
+        where.AND.push({
+          OR: [
+            { title: { contains: "perfume", mode: "insensitive" } },
+            { title: { contains: "spa", mode: "insensitive" } },
+            { title: { contains: "beauty", mode: "insensitive" } },
+            { description: { contains: "skincare", mode: "insensitive" } },
+            { description: { contains: "fragrance", mode: "insensitive" } },
+          ],
+        });
+      } else if (cat === "HOME_LIVING") {
+        where.AND.push({
+          OR: [
+            { title: { contains: "candle", mode: "insensitive" } },
+            { title: { contains: "diffuser", mode: "insensitive" } },
+            { title: { contains: "mug", mode: "insensitive" } },
+            { description: { contains: "home", mode: "insensitive" } },
+          ],
+        });
+      } else if (cat === "TECH") {
+        where.AND.push({
+          OR: [
+            { title: { contains: "watch", mode: "insensitive" } },
+            { title: { contains: "speaker", mode: "insensitive" } },
+            { title: { contains: "earbud", mode: "insensitive" } },
+            { description: { contains: "tech", mode: "insensitive" } },
+          ],
+        });
+      } else if (cat === "CUSTOMIZED") {
+        where.allowPersonalization = true;
       }
     }
 
@@ -287,10 +328,12 @@ export class CatalogService {
     // Search query
     if (query.q && query.q.trim()) {
       const searchTerm = query.q.trim();
-      where.OR = [
-        { title: { contains: searchTerm, mode: "insensitive" } },
-        { description: { contains: searchTerm, mode: "insensitive" } },
-      ];
+      where.AND.push({
+        OR: [
+          { title: { contains: searchTerm, mode: "insensitive" } },
+          { description: { contains: searchTerm, mode: "insensitive" } },
+        ],
+      });
     }
 
     // Sorting

@@ -41,6 +41,9 @@ function toCatalogQuery(filters: CatalogFilters = {}): string {
   if (filters.q && filters.q.trim()) {
     params.set("q", filters.q.trim());
   }
+  if (filters.sortBy && filters.sortBy !== "newest") {
+    params.set("sortBy", filters.sortBy);
+  }
   const str = params.toString();
   return str ? `?${str}` : "";
 }

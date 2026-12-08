@@ -466,6 +466,7 @@ export async function fetchAdminProducts(): Promise<AdminProduct[]> {
     name: p.name ?? p.title ?? "Gift Item",
     description: p.description ?? "",
     priceKobo: p.priceKobo ?? 0,
+    compareAtPriceKobo: p.compareAtPriceKobo ?? null,
     costPriceKobo: p.costPriceKobo ?? null,
     priceOverridden: Boolean(p.priceOverridden),
     category: p.category ?? (Array.isArray(p.occasions) && p.occasions[0]) ?? "Wedding Gifts",
@@ -476,7 +477,9 @@ export async function fetchAdminProducts(): Promise<AdminProduct[]> {
     gender: p.gender,
     vendorId: p.vendorId ?? null,
     vendorName: p.vendorName ?? p.vendor?.name ?? "Givvly Curated",
+    stock: p.stock ?? null,
     inStock: typeof p.inStock === "boolean" ? p.inStock : (p.stock === null || p.stock > 0),
+    active: typeof p.active === "boolean" ? p.active : true,
     rating: p.rating ?? p.ratingAvg ?? 4.9,
     reviewCount: p.reviewCount ?? p.ratingCount ?? 16,
     isCombo: p.isCombo ?? false,
@@ -485,9 +488,15 @@ export async function fetchAdminProducts(): Promise<AdminProduct[]> {
     minPriceKobo: p.minPriceKobo ?? p.priceKobo,
     maxPriceKobo: p.maxPriceKobo ?? p.priceKobo,
     packagingIncluded: p.packagingIncluded ?? "Luxury Gift Box & Ribbon",
+    images: Array.isArray(p.images) ? p.images : [],
     imageUrl:
       p.imageUrl ??
       (Array.isArray(p.images) && p.images[0] ? p.images[0] : typeof p.images === "string" ? p.images : "/images/gifts/box-luxury.jpg"),
+    boxRole: p.boxRole,
+    boxMaxItems: p.boxMaxItems ?? null,
+    boxSizeTier: p.boxSizeTier ?? null,
+    allowPersonalization: Boolean(p.allowPersonalization),
+    personalizationLabel: p.personalizationLabel ?? null,
   }));
 }
 
