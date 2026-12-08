@@ -254,7 +254,6 @@ describe("Phase 3 Commerce, Registry, Vendor & Admin", () => {
       name: "Hand-Poured Scented Candle",
       priceKobo: 2_500_000,
       imageUrl: "https://images.unsplash.com/photo-1603006905003-be475563bc59",
-      vendorName: "Lagos Botanicals",
     });
 
     expect(useCartStore.getState().items).toHaveLength(1);

@@ -18,7 +18,6 @@ const mockProduct: CatalogProduct = {
   occasions: ["WEDDING", "BIRTHDAY"],
   relationships: ["FRIEND", "FAMILY"],
   imageUrl: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=800",
-  vendorName: "Lagos Luxe Hampers",
   inStock: true,
   rating: 4.9,
   reviewCount: 3,

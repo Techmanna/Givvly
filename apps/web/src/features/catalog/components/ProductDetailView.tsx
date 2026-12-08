@@ -81,7 +81,6 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         name: product.name,
         priceKobo: effectivePriceKobo,
         imageUrl: product.imageUrl,
-        vendorName: product.vendorName,
         inStock: selectedVariant
           ? selectedVariant.stock === null ||
             selectedVariant.stock === undefined ||

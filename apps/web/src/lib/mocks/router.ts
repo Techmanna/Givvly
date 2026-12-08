@@ -1736,7 +1736,6 @@ export async function handleMockApiRequest<T>(
           p.name.toLowerCase().includes(q) ||
           p.description.toLowerCase().includes(q) ||
           p.category.toLowerCase().includes(q) ||
-          p.vendorName.toLowerCase().includes(q) ||
           p.comboItems?.some((c) => c.name.toLowerCase().includes(q))
       );
     }
@@ -1820,7 +1819,6 @@ export async function handleMockApiRequest<T>(
         category: "Airtime & Data",
         occasions: ["BIRTHDAY", "APPRECIATION"],
         relationships: ["FRIEND", "FAMILY"],
-        vendorName: "Instant VTU",
         inStock: true,
         rating: 5.0,
         reviewCount: 64,

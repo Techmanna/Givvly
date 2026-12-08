@@ -141,7 +141,7 @@ describe("CatalogService", () => {
       expect(results[0].name).toBe("Luxury Perfume Box Combo");
       expect(results[0].priceKobo).toBe(4500000);
       expect(results[0].isCombo).toBe(true);
-      expect(results[0].vendorName).toBe("Scent Sanctuary");
+      expect((results[0] as any).vendorName).toBeUndefined();
       expect(prisma.product.findMany).toHaveBeenCalled();
     });
 

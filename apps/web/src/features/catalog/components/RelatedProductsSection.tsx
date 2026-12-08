@@ -203,9 +203,6 @@ export function RelatedProductsSection({
                         <p className="font-heading text-xs font-semibold leading-snug text-white line-clamp-1 drop-shadow-sm">
                           {item.name}
                         </p>
-                        <span className="text-[10px] italic text-[#FAF3EF]/85">
-                          by {item.vendorName}
-                        </span>
                       </div>
                     </>
                   ) : (
@@ -227,14 +224,6 @@ export function RelatedProductsSection({
                       >
                         {item.name}
                       </p>
-
-                      <span
-                        className={`mt-1 text-[11px] italic ${
-                          item.isCombo ? "text-[#FAF3EF]/75" : "text-muted-foreground"
-                        }`}
-                      >
-                        by {item.vendorName}
-                      </span>
                     </div>
                   )}
                 </Link>

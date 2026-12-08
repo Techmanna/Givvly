@@ -70,9 +70,12 @@ function BagDrawerItemRow({
               {item.variantName}
             </span>
           )}
-          {item.vendorName && (
+          {item.curatedBox && (
             <p className="text-[11px] text-muted-foreground line-clamp-1">
-              {item.curatedBox ? item.vendorName : `By ${item.vendorName}`}
+              {(() => {
+                const count = item.curatedBox.items.reduce((sum, i) => sum + i.qty, 0);
+                return `${count} curated item${count === 1 ? "" : "s"}`;
+              })()}
             </p>
           )}
         </div>

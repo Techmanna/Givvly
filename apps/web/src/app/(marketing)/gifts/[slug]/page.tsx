@@ -52,7 +52,7 @@ export async function generateMetadata({
 
   const priceNaira = (product.priceKobo / 100).toLocaleString();
   const canonicalUrl = `${siteUrl}/gifts/${product.slug}`;
-  const description = `${product.name} by ${product.vendorName} (₦${priceNaira}). ${product.description.slice(0, 140)}... Perfect for weddings, birthdays, and anniversaries on Givvly.`;
+  const description = `${product.name} (₦${priceNaira}). ${product.description.slice(0, 140)}... Perfect for weddings, birthdays, and anniversaries on Givvly.`;
   const previewImage = product.imageUrl || `${siteUrl}/images/og-preview.jpg`;
 
   return {
@@ -127,7 +127,7 @@ export default async function GiftProductDetailPage({
     category: product.category,
     brand: {
       "@type": "Brand",
-      name: product.vendorName || "Givvly Curated",
+      name: "Givvly",
     },
     offers: {
       "@type": "Offer",
@@ -139,7 +139,7 @@ export default async function GiftProductDetailPage({
       url: canonicalUrl,
       seller: {
         "@type": "Organization",
-        name: product.vendorName || "Givvly",
+        name: "Givvly",
       },
     },
     ...(product.rating

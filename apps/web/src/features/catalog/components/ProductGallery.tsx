@@ -46,7 +46,7 @@ export function ProductGallery({ product }: ProductGalleryProps) {
           {product.name}
         </h2>
         <p className="mt-2 text-xs text-muted-foreground">
-          Curated and fulfilled by {product.vendorName}
+          Curated and fulfilled by Givvly
         </p>
       </div>
     );

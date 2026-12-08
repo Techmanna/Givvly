@@ -158,7 +158,6 @@ export class CatalogService {
       gender,
       imageUrl: firstImage,
       images: normalizedImages,
-      vendorName: product.vendor?.name ?? "Givvly Curated",
       inStock: product.stock === null || product.stock > 0,
       rating: product.ratingAvg ?? 5.0,
       reviewCount: product.ratingCount ?? 0,
@@ -312,13 +311,6 @@ export class CatalogService {
       orderBy,
       take,
       skip,
-      include: {
-        vendor: {
-          select: {
-            name: true,
-          },
-        },
-      },
     });
 
     let formatted = products.map((p) => this.formatProduct(p));
@@ -353,13 +345,6 @@ export class CatalogService {
           { slug: targetSlug },
         ],
         active: true,
-      },
-      include: {
-        vendor: {
-          select: {
-            name: true,
-          },
-        },
       },
     });
 

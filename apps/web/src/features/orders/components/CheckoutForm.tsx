@@ -205,7 +205,6 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
           "Instant VTU top-up delivered directly to Nigerian mobile numbers.",
         priceKobo: 500_000,
         category: "Airtime & Data",
-        vendorName: "Instant VTU",
         inStock: true,
         rating: 5.0,
         reviewCount: 0,
@@ -1594,11 +1593,11 @@ export function CheckoutForm({ productSlug }: CheckoutFormProps) {
                       : `${selectedProvider.toUpperCase()} — ₦${airtimeAmountNaira.toLocaleString()} Airtime`
                     : effectiveProduct.name}
                 </p>
-                <p className="text-xs text-ink-muted">
-                  {isVtuProduct
-                    ? ` Instant VTU${selectedPlan && vtuType === "data" ? ` • ${selectedPlan.bill_item_identifier}` : ""}`
-                    : `By ${effectiveProduct.vendorName}`}
-                </p>
+                {isVtuProduct && (
+                  <p className="text-xs text-ink-muted">
+                    {` Instant VTU${selectedPlan && vtuType === "data" ? ` • ${selectedPlan.bill_item_identifier}` : ""}`}
+                  </p>
+                )}
               </div>
               <Money
                 amountKobo={unitPriceKobo}

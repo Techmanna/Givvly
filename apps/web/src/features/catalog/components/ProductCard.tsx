@@ -93,14 +93,11 @@ export function ProductCard({ product }: ProductCardProps) {
                 </span>
               </div>
 
-              {/* Bottom Title & Vendor */}
+              {/* Bottom Title */}
               <div className="absolute inset-x-0 bottom-0 z-10 p-4 text-left">
                 <p className="font-heading text-base font-semibold leading-snug text-white line-clamp-2 drop-shadow-sm">
                   {product.name}
                 </p>
-                <span className="mt-1 block text-[11px] italic text-[#FAF3EF]/85">
-                  by {product.vendorName}
-                </span>
               </div>
             </>
           ) : (
@@ -124,14 +121,6 @@ export function ProductCard({ product }: ProductCardProps) {
               >
                 {product.name}
               </p>
-
-              <span
-                className={`mt-2 text-[11px] italic ${
-                  product.isCombo ? "text-[#FAF3EF]/75" : "text-muted-foreground"
-                }`}
-              >
-                by {product.vendorName}
-              </span>
             </div>
           )}
         </Link>

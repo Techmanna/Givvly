@@ -186,7 +186,6 @@ export type CatalogProduct = {
   mainCategories?: string[];
   imageUrl?: string;
   images?: string[];
-  vendorName: string;
   inStock: boolean;
   rating: number;
   reviewCount: number;

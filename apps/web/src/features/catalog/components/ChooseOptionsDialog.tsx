@@ -80,7 +80,6 @@ export function ChooseOptionsDialog({
         name: product.name,
         priceKobo: selectedVariant.priceKobo,
         imageUrl: product.imageUrl,
-        vendorName: product.vendorName,
         inStock:
           selectedVariant.stock === null ||
           selectedVariant.stock === undefined ||
@@ -112,9 +111,6 @@ export function ChooseOptionsDialog({
             <Badge variant="outline" className="text-[10px] uppercase font-semibold">
               {product.category || "Gift Atelier"}
             </Badge>
-            <span className="text-xs text-muted-foreground">
-              By {product.vendorName}
-            </span>
           </div>
           <DialogTitle className="font-heading text-xl font-bold text-foreground">
             {product.name}

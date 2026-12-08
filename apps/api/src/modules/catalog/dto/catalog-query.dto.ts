@@ -133,9 +133,6 @@ export class CatalogProductResponseDto {
   @ApiPropertyOptional({ example: ["https://cdn.givvly.store/uploads/products/candle.jpg"] })
   images?: string[];
 
-  @ApiProperty({ example: "Givvly Curated" })
-  vendorName: string;
-
   @ApiProperty({ example: true })
   inStock: boolean;
 

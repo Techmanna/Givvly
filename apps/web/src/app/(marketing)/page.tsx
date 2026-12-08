@@ -230,9 +230,6 @@ export default async function MarketingHomePage() {
                         <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-primary">
                           {item.category}
                         </span>
-                        <p className="mt-1 font-heading text-base font-medium italic text-foreground/90">
-                          {item.vendorName}
-                        </p>
                       </div>
                     )}
                   </div>
@@ -240,9 +237,6 @@ export default async function MarketingHomePage() {
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
                       <span>{item.category}</span>
-                      <span className="text-muted-foreground font-normal normal-case tracking-normal">
-                        {item.vendorName}
-                      </span>
                     </div>
                     <h3 className="font-heading text-lg font-semibold leading-snug text-foreground group-hover:text-primary transition-colors line-clamp-2">
                       {item.name}

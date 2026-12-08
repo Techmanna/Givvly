@@ -35,7 +35,6 @@ export type BagItem = {
   name: string;
   priceKobo: number;
   imageUrl?: string;
-  vendorName?: string;
   qty: number;
   inStock?: boolean;
   isDigital?: boolean;
@@ -204,7 +203,6 @@ export type CartStoreState = {
       name: string;
       priceKobo: number;
       imageUrl?: string;
-      vendorName?: string;
       inStock?: boolean;
       isDigital?: boolean;
       variantId?: string;
@@ -285,7 +283,6 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
           : product.name,
         priceKobo: product.priceKobo,
         imageUrl: product.imageUrl,
-        vendorName: product.vendorName,
         qty: Math.max(1, qty),
         inStock: product.inStock ?? true,
         isDigital: product.isDigital,
@@ -305,14 +302,12 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
   addCuratedBox: (bundle, totalPriceKobo) => {
     const currentItems = get().items;
     const uniqueKey = `curated-box-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    const totalInnerCount = bundle.items.reduce((sum, i) => sum + i.qty, 0);
     const newItem: BagItem = {
       id: uniqueKey,
       slug: uniqueKey,
       name: `Curated Box: ${bundle.boxName}`,
       priceKobo: totalPriceKobo,
       imageUrl: bundle.boxImageUrl,
-      vendorName: `${totalInnerCount} curated item${totalInnerCount === 1 ? "" : "s"}`,
       qty: 1,
       inStock: true,
       isDigital: false,
