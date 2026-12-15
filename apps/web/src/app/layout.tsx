@@ -153,6 +153,9 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
+  other: {
+    "facebook-domain-verification": "n46c562y4x8l6mgxovvxh20z6lmya8",
+  },
 };
 
 const rootStructuredData = {
