@@ -87,6 +87,7 @@ test-results/
 postgres_data/
 redis_data/
 mailpit_data/
+backups/
 
 # ------------------------------------------------------------------------------
 # Operating System & Editor Artifacts
